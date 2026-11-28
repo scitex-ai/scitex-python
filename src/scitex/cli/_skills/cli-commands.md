@@ -12,12 +12,12 @@ The `scitex` CLI is built with Click and uses lazy loading — subcommands are o
 | `scitex browser` | Browser automation tools |
 | `scitex capture` | Screenshot capture tools |
 | `scitex clew` | Verification and reproducibility |
-| `scitex cloud` | Cloud storage operations |
 | `scitex config` | Configuration management |
 | `scitex container` | Container management (Apptainer/Singularity) |
 | `scitex convert` | File format conversion |
 | `scitex dataset` | Dataset discovery and management |
 | `scitex dev` | Developer tools |
+| `scitex hub` | SciTeX Cloud / Hub CLI (installed with `scitex[cloud]`; same as `scitex-hub`) |
 | `scitex docs` | Browse and search SciTeX documentation |
 | `scitex event` | Event bus for async task results |
 | `scitex introspect` | Code introspection tools |
@@ -64,9 +64,9 @@ scitex completion install --shell bash
 # Config
 scitex config list
 
-# Cloud operations
-scitex cloud clone user/project
-scitex cloud push
+# SciTeX Cloud (pip install 'scitex[cloud]')
+scitex hub auth login
+scitex hub --help
 
 # Scholar
 scitex scholar search "deep learning EEG"

@@ -27,7 +27,7 @@ scitex --json                  # structured JSON output
 
 # Core workflows
 scitex config list
-scitex cloud clone user/project
+scitex hub auth login          # SciTeX Cloud; needs scitex[cloud]
 scitex scholar bibtex papers.bib
 scitex mcp start
 scitex audit-security ./src

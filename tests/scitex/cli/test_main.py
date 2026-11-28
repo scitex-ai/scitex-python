@@ -498,3 +498,20 @@ class TestRootHelp:
 
 
 # EOF
+
+
+def test_root_help_examples_name_only_registered_subcommands():
+    """Every `scitex <sub>` example in the root help is a real subcommand.
+
+    The help once advertised `scitex cloud clone user/project`; `cloud` is not
+    registered, so a new user's first copy-paste failed with "No such command".
+    """
+    # Arrange
+    from scitex.cli.main import _LAZY_SUBCOMMANDS, _ROOT_HELP
+
+    registered = set(_LAZY_SUBCOMMANDS) | set(cli.commands)
+    examples = _ROOT_HELP.split("Examples:", 1)[1].split("\n\n", 1)[0]
+    # Act
+    named = set(re.findall(r"^\s+scitex ([a-z][a-z-]*)", examples, flags=re.M))
+    # Assert
+    assert named - registered == set()
