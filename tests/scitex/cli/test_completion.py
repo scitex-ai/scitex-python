@@ -6,7 +6,8 @@
 Contract (CLI-standardization slice 5, operator-confirmed 2026-07-07):
 - ``completion`` is a GROUP (bare invocation shows help; never installs),
 - verbs: ``install [--shell] [--dry-run]`` and ``status``,
-- ``install --dry-run`` prints the target rc file + script, writes nothing,
+- ``install`` writes a drop-in and never edits an rc file; ``--dry-run``
+  prints the target path and writes nothing,
 - the old ``bash``/``zsh``/``fish`` script-dump leaves are hidden
   warn-phase deprecated aliases.
 
@@ -14,16 +15,13 @@ No mocks: runs the real click app via CliRunner; PATH-dependent cases
 skip when the ``scitex`` binary is unavailable.
 """
 
-import os
 import re
-import shutil
 
 import pytest
 from click.testing import CliRunner
 
 from scitex.cli.completion import completion
 
-_SCITEX_ON_PATH = shutil.which("scitex") is not None
 
 
 def _all_output(result) -> str:
@@ -34,14 +32,6 @@ def _all_output(result) -> str:
     except (ValueError, AttributeError):
         pass
     return out
-
-
-def _bashrc_content() -> str | None:
-    path = os.path.expanduser("~/.bashrc")
-    if not os.path.exists(path):
-        return None
-    with open(path) as f:
-        return f.read()
 
 
 @pytest.fixture(scope="module")
@@ -78,57 +68,93 @@ class TestCompletionGroupHelp:
         # Assert
         assert listed is None
 
-    def test_bare_group_invocation_shows_help_not_install(self):
+    def test_bare_group_invocation_shows_help_not_install(self, tmp_path):
         # Arrange
         runner = CliRunner()
-        rc_before = _bashrc_content()
         # Act
-        result = runner.invoke(completion, [])
-        rc_after = _bashrc_content()
+        result = runner.invoke(completion, [], env={"HOME": str(tmp_path)})
         # Assert
-        assert ("install" in result.output) and (rc_before == rc_after)
+        assert ("install" in result.output, list(tmp_path.iterdir())) == (True, [])
+
+
+def _env(home):
+    return {
+        "HOME": str(home),
+        "XDG_DATA_HOME": None,
+        "XDG_CONFIG_HOME": None,
+        "BASH_COMPLETION_USER_DIR": None,
+    }
+
+
+def _dropin(home):
+    return home / ".local" / "share" / "bash-completion" / "completions" / "scitex"
+
+
+_RC_TEXT = "# user rc\n"
 
 
 class TestCompletionInstallDryRun:
-    """--dry-run prints the plan and never touches the filesystem."""
+    """--dry-run prints the target drop-in and never touches the filesystem."""
 
-    @pytest.mark.skipif(not _SCITEX_ON_PATH, reason="scitex binary not on PATH")
-    def test_dry_run_exits_zero(self):
+    def test_dry_run_prints_target_and_writes_nothing(self, tmp_path):
         # Arrange
         runner = CliRunner()
         # Act
-        result = runner.invoke(completion, ["install", "--dry-run", "--shell", "bash"])
+        result = runner.invoke(
+            completion, ["install", "--dry-run", "--shell", "bash"], env=_env(tmp_path)
+        )
         # Assert
-        assert result.exit_code == 0
+        assert (
+            result.exit_code,
+            str(_dropin(tmp_path)) in result.output,
+            list(tmp_path.iterdir()),
+        ) == (0, True, [])
 
-    @pytest.mark.skipif(not _SCITEX_ON_PATH, reason="scitex binary not on PATH")
-    def test_dry_run_prints_target_rc_file(self):
+
+class TestCompletionInstall:
+    """install writes a drop-in and never edits a shell rc file (scitex-dev#1127)."""
+
+    def test_install_writes_dropin_and_leaves_rc_untouched(self, tmp_path):
         # Arrange
+        (tmp_path / ".bashrc").write_text(_RC_TEXT)
         runner = CliRunner()
         # Act
-        result = runner.invoke(completion, ["install", "--dry-run", "--shell", "bash"])
+        result = runner.invoke(
+            completion, ["install", "--shell", "bash"], env=_env(tmp_path)
+        )
         # Assert
-        assert "# would append to:" in result.output
+        assert (
+            result.exit_code,
+            "_SCITEX_COMPLETE=bash_complete" in _dropin(tmp_path).read_text(),
+            (tmp_path / ".bashrc").read_text(),
+        ) == (0, True, _RC_TEXT)
 
-    @pytest.mark.skipif(not _SCITEX_ON_PATH, reason="scitex binary not on PATH")
-    def test_dry_run_prints_the_completion_script(self):
-        # Arrange
+    def test_legacy_rc_block_is_reported_not_edited(self, tmp_path):
+        # Arrange: the block the old installer appended.
+        legacy = (
+            "# scitex tab completion\n"
+            'eval "$(_SCITEX_COMPLETE=bash_source /usr/bin/scitex)"\n'
+        )
+        (tmp_path / ".bashrc").write_text(_RC_TEXT + legacy)
         runner = CliRunner()
         # Act
-        result = runner.invoke(completion, ["install", "--dry-run", "--shell", "bash"])
+        runner.invoke(completion, ["install", "--shell", "bash"], env=_env(tmp_path))
         # Assert
-        assert "_SCITEX_COMPLETE=bash_source" in result.output
+        assert (tmp_path / ".bashrc").read_text() == _RC_TEXT + legacy
 
-    @pytest.mark.skipif(not _SCITEX_ON_PATH, reason="scitex binary not on PATH")
-    def test_dry_run_does_not_modify_the_rc_file(self):
+    def test_status_reports_the_dropin(self, tmp_path):
         # Arrange
         runner = CliRunner()
-        rc_before = _bashrc_content()
+        runner.invoke(completion, ["install", "--shell", "bash"], env=_env(tmp_path))
         # Act
-        runner.invoke(completion, ["install", "--dry-run", "--shell", "bash"])
-        rc_after = _bashrc_content()
+        result = runner.invoke(
+            completion, ["status", "--json"], env={**_env(tmp_path), "SHELL": "/bin/bash"}
+        )
         # Assert
-        assert rc_before == rc_after
+        assert ('"installed": true' in result.output, str(_dropin(tmp_path)) in result.output) == (
+            True,
+            True,
+        )
 
 
 class TestCompletionStatus:
@@ -154,16 +180,14 @@ class TestCompletionStatus:
 class TestDeprecatedScriptLeaves:
     """Old bash/zsh/fish leaves still work but warn (warn-phase)."""
 
-    @pytest.mark.skipif(not _SCITEX_ON_PATH, reason="scitex binary not on PATH")
     def test_bash_leaf_still_prints_the_script(self):
         # Arrange
         runner = CliRunner()
         # Act
         result = runner.invoke(completion, ["bash"])
         # Assert
-        assert "_SCITEX_COMPLETE=bash_source" in result.output
+        assert "_SCITEX_COMPLETE=bash_complete" in result.output
 
-    @pytest.mark.skipif(not _SCITEX_ON_PATH, reason="scitex binary not on PATH")
     def test_bash_leaf_warns_about_deprecation(self):
         # Arrange
         runner = CliRunner()
@@ -172,7 +196,6 @@ class TestDeprecatedScriptLeaves:
         # Assert
         assert "deprecated" in _all_output(result)
 
-    @pytest.mark.skipif(not _SCITEX_ON_PATH, reason="scitex binary not on PATH")
     def test_bash_leaf_exits_zero(self):
         # Arrange
         runner = CliRunner()

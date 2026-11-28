@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `scitex completion install` no longer appends an `eval` block to
+  `~/.bashrc` / `~/.zshrc` / fish `config.fish` (#443). It delegates to the
+  shared scitex-dev helper: a drop-in in the shell's completion directory
+  (bash: `~/.local/share/bash-completion/completions/scitex`), generated
+  in-process, idempotent, refusing git work trees. `completion status` checks
+  the drop-in. Old `# scitex tab completion` blocks are reported, never
+  edited. Requires `scitex-dev>=0.68.1`.
+
 ## [2.30.13] - 2026-11-27
 
 ### Changed
