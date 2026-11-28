@@ -34,13 +34,15 @@ def test_the_listing_carries_declared_operations(sdk_listing):
     # Act
     paths = {e["path"] for e in entries if e["kind"] == "operation"}
     # Assert
-    assert "/api/v1/scitex-sdk/skills" in paths
+    # scitex-sdk >= 0.4.0 mounts its own plugin as `sdk` (API contract v1).
+    assert "/api/v1/sdk/skills" in paths
 
 
-def test_strict_exits_nonzero_on_a_violation():
-    # Arrange
+def test_strict_exits_zero_when_the_package_conforms():
+    # Arrange: since scitex-sdk 0.4.0 its plugin passes the contract's static
+    # rules, so --strict has nothing to refuse for this package.
     runner = CliRunner()
     # Act
     result = runner.invoke(api, ["list", "--package", "scitex-sdk", "--strict"])
     # Assert
-    assert result.exit_code == 1
+    assert result.exit_code == 0, result.output
