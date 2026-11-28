@@ -77,7 +77,7 @@ dependencies = [
     "natsort",  # Natural sorting - used by many modules
     "beautifulsoup4>=4.12.0",  # HTML parsing - used by web/cli modules
     # Config + env loading (scitex.helpers.load_scitex_env delegates here)
-    "scitex-config>=0.3.11",
+    "scitex-config>=0.4.1",
     # Reproducibility Verification
     "scitex-clew>=0.37.1",
     # App SDK — unified file storage for local + cloud
@@ -113,7 +113,7 @@ dependencies = [
     "scitex-os>=0.1.9",
     "scitex-pd>=0.1.6",  # pandas utilities — pinned-in-core so scitex.pd works out of the box
     "scitex-tex>=0.1.8",
-    "figrecipe>=0.45.1",
+    "figrecipe>=0.45.2",
     "scitex-ui>=0.23.1",
 ]
 
@@ -563,7 +563,7 @@ plt = [
     "pyyaml",
     "joblib",
     "ruamel.yaml",
-    "figrecipe>=0.45.1",
+    "figrecipe>=0.45.2",
 ]
 
 # Project Module - Project management (OPTIONAL peer: scitex-hub.project)
@@ -867,7 +867,7 @@ dev = [
     "crossref-local>=0.8.1",
     "csv2latex",
     "feedparser",
-    "figrecipe>=0.45.1",
+    "figrecipe>=0.45.2",
     "flask>=2.0.0",
     "geom_median",
     "GitPython",
