@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `os.environ` must ask for them explicitly with
   `scitex_config.read_dotenv(path)` or `load_dotenv(path, keys=[...])`.
   A fresh-interpreter test with a real `.env` guards this.
+- Floors: `scitex-config>=0.4.1` (0.4.1 adds a dangling-`~/.scitex`-symlink
+  fix on top of 0.4.0) and `figrecipe>=0.45.2` (exports only `FIGRECIPE_*`
+  keys from `.env`).
 
 ## [2.30.13] - 2026-11-27
 
