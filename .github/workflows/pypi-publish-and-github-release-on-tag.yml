@@ -51,6 +51,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+          # The floor gate dates the source by its last pyproject.toml commit.
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -58,12 +60,17 @@ jobs:
         run: python .github/ci/test_release_identity.py
       # 2.30.8 shipped exact pins months behind PyPI, so `pip install -U
       # 'scitex[all]'` downgraded newer members. Refuse to publish while any
-      # member floor is older than its PyPI latest (or PyPI is unreachable).
+      # member floor is older than its PyPI latest as of the source's last
+      # pyproject.toml commit (or PyPI is unreachable). Members released after
+      # that commit do not count: v2.30.14 was refused for releases made
+      # during its own cut -> promote -> tag window.
       # Fix with: python scripts/release/sync_member_floors.py --write
       - name: Refuse member floors older than PyPI latest
         run: |
           python -m pip install --quiet packaging
-          python scripts/release/sync_member_floors.py --check
+          AS_OF="$(git log -1 --format=%cI -- pyproject.toml)"
+          test -n "$AS_OF"
+          python scripts/release/sync_member_floors.py --check --as-of "$AS_OF"
       - id: identity
         name: Resolve the existing tag and promoted project version
         env:
