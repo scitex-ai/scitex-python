@@ -11,7 +11,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scitex"
-version = "2.30.14"
+version = "2.30.15"
 description = "A comprehensive Python library for scientific computing and data analysis"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -86,8 +86,8 @@ dependencies = [
     "scitex-dev>=0.68.3",
     "scitex-io>=0.7.0",
     "scitex-stats>=1.2.0",
-    "scitex-audio>=0.3.0",
-    "scitex-notification>=0.5.0",
+    "scitex-audio>=0.3.2",
+    "scitex-notification>=0.6.0",
     "scitex-notebook>=0.1.4",
     # Delegated modules from #51 standalonization
     "scitex-db>=0.2.1",
@@ -103,7 +103,7 @@ dependencies = [
     "scitex-security>=0.3.1",
     "scitex-logging>=0.3.0",
     "scitex-dict>=0.1.8",
-    "scitex-browser>=0.1.15",
+    "scitex-browser>=0.1.17",
     "scitex-str>=0.1.14",
     "scitex-benchmark>=0.1.5",
     "scitex-context>=0.1.5",
@@ -113,7 +113,7 @@ dependencies = [
     "scitex-os>=0.1.9",
     "scitex-pd>=0.1.6",  # pandas utilities — pinned-in-core so scitex.pd works out of the box
     "scitex-tex>=0.1.8",
-    "figrecipe>=0.45.2",
+    "figrecipe>=0.46.2",
     "scitex-ui>=0.23.1",
 ]
 
@@ -182,7 +182,7 @@ genai = [
 # Audio Module - Text-to-Speech
 # Use: pip install scitex[audio]
 audio = [
-    "scitex-audio>=0.3.0",
+    "scitex-audio>=0.3.2",
 ]
 
 # Audit Module - Code and security auditing
@@ -212,7 +212,7 @@ browser = [
     "playwright>=1.40.0",
     "aiohttp",
     "matplotlib",
-    "scitex-browser>=0.1.15",
+    "scitex-browser>=0.1.17",
 ]
 
 # Capture Module - Screenshot capture
@@ -521,7 +521,7 @@ notebook = [
 # Notification Module - Phone call, SMS, and other notifications
 # Use: pip install scitex[notification]
 notification = [
-    "scitex-notification>=0.5.0",
+    "scitex-notification>=0.6.0",
 ]
 
 # OS Module - OS utilities
@@ -563,7 +563,7 @@ plt = [
     "pyyaml",
     "joblib",
     "ruamel.yaml",
-    "figrecipe>=0.45.2",
+    "figrecipe>=0.46.2",
 ]
 
 # Project Module - Project management (OPTIONAL peer: scitex-hub.project)
@@ -867,7 +867,7 @@ dev = [
     "crossref-local>=0.8.3",
     "csv2latex",
     "feedparser",
-    "figrecipe>=0.45.2",
+    "figrecipe>=0.46.2",
     "flask>=2.0.0",
     "geom_median",
     "GitPython",
@@ -947,9 +947,9 @@ dev = [
     "scikit-learn",
     "scipy",
     "scitex-agent-container>=0.42.2",
-    "scitex-audio>=0.3.0",
+    "scitex-audio>=0.3.2",
     "scitex-security>=0.3.1",
-    "scitex-browser>=0.1.15",
+    "scitex-browser>=0.1.17",
     "scitex-clew>=0.38.1",
     # NOTE: scitex-hub (optional peer powering cloud/module/project; formerly
     # scitex-cloud) reaches dev/CI installs through [all] (scitex[cloud] etc.).
@@ -960,7 +960,7 @@ dev = [
     "scitex-genai>=0.2.1",
     "scitex-io>=0.7.0",
     "scitex-logging>=0.3.0",
-    "scitex-notification>=0.5.0",
+    "scitex-notification>=0.6.0",
     "scitex-scholar>=1.29.5",
     "scitex-ssh>=1.2.1",
     "scitex-stats>=1.2.0",
