@@ -1528,6 +1528,95 @@ class UmbrellaSelectionTests(unittest.TestCase):
         assert results == [1, 1]
 
 
+def wrapper_with_store(hint, store_bytes, alias_bytes=None):
+    """Run the real exec-in-sif.sh against a fake apptainer and image store."""
+    with tempfile.TemporaryDirectory(prefix="umbrella-sif-resolve-") as temporary:
+        root = Path(temporary).resolve()
+        home = root / "home"
+        store = home / ".scitex/dev/runtime/containers"
+        store.mkdir(parents=True)
+        pinned = hashlib.sha256(b"pinned image").hexdigest()
+        if store_bytes is not None:
+            (store / f"ci-cpu-sha256-{pinned}.sif").write_bytes(store_bytes)
+        if alias_bytes is not None:
+            (home / "ci-cpu.sif").write_bytes(alias_bytes)
+        bindir = root / "bin"
+        bindir.mkdir()
+        record = root / "argv"
+        fake = bindir / "apptainer"
+        fake.write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > "{record}"\n')
+        fake.chmod(0o755)
+        env = {
+            "PATH": f"{bindir}:/usr/bin:/bin",
+            "HOME": str(home),
+            "SCITEX_CI_SIF_SHA256": pinned,
+        }
+        if hint is not None:
+            env["SCITEX_CI_SIF"] = hint.replace("<root>", str(root))
+        result = subprocess.run(
+            ["/bin/bash", str(HERE / "exec-in-sif.sh"), "build-in-sif.sh", "3.12"],
+            capture_output=True,
+            text=True,
+            timeout=7,
+            cwd=root,
+            env=env,
+        )
+        argv = record.read_text().splitlines() if record.exists() else None
+        return {
+            "exit": result.returncode,
+            "image": argv[-4].replace(str(root), "<root>") if argv else None,
+            "stdout": result.stdout.replace(str(root), "<root>"),
+        }
+
+
+class SifResolutionTests(unittest.TestCase):
+    """The pinned digest, not a host-specific path, selects the release SIF."""
+
+    PINNED = hashlib.sha256(b"pinned image").hexdigest()
+    STORED = f"<root>/home/.scitex/dev/runtime/containers/ci-cpu-sha256-{PINNED}.sif"
+
+    def test_absent_hint_resolves_to_the_verified_store_copy(self):
+        # Arrange
+        hint = f"<root>/no-such-dir/ci-cpu-sha256-{self.PINNED}.sif"
+        # Act
+        result = wrapper_with_store(hint, b"pinned image")
+        # Assert
+        assert (result["exit"], result["image"]) == (0, self.STORED)
+
+    def test_mutable_alias_hint_is_skipped_for_the_store_copy(self):
+        # Arrange
+        hint = "<root>/home/ci-cpu.sif"
+        # Act
+        result = wrapper_with_store(hint, b"pinned image", alias_bytes=b"pinned image")
+        # Assert
+        assert (result["exit"], result["image"]) == (0, self.STORED)
+
+    def test_unset_hint_resolves_to_the_verified_store_copy(self):
+        # Arrange
+        hint = None
+        # Act
+        result = wrapper_with_store(hint, b"pinned image")
+        # Assert
+        assert (result["exit"], result["image"]) == (0, self.STORED)
+
+    def test_tampered_store_copy_is_refused_and_never_executed(self):
+        # Arrange
+        hint = "<root>/missing.sif"
+        # Act
+        result = wrapper_with_store(hint, b"tampered bytes")
+        # Assert
+        assert (result["exit"], result["image"]) == (1, None)
+
+    def test_unresolved_image_names_every_path_tried(self):
+        # Arrange
+        hint = "<root>/missing.sif"
+        # Act
+        result = wrapper_with_store(hint, None)
+        # Assert
+        assert "<root>/missing.sif (missing)" in result["stdout"]
+        assert f"{self.STORED} (missing)" in result["stdout"]
+
+
 class DocsBundleTests(unittest.TestCase):
     """The release-time Sphinx bundle (PS-121) is admitted only as reviewed."""
 
