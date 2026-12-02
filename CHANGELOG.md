@@ -7,10 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.30.14] - 2026-12-03
+## [2.30.15] - 2026-12-03
 
-2.30.13 was tagged (`v2.30.13`) but never reached PyPI, so 2.30.14 is the
-first published release that contains its changes. The 2.30.13 release
+2.30.14 was tagged (`v2.30.14`) but never reached PyPI. Its release
+preflight ("member floors older than PyPI latest") refused the tag: between
+the version cut and the tag push, scitex-audio 0.3.2, scitex-browser 0.1.17,
+scitex-notification 0.6.0 and figrecipe 0.46.2 were released. 2.30.15
+contains everything listed under 2.30.14 and 2.30.13 below. Its member
+floors are again raised to PyPI latest
+(`scripts/release/sync_member_floors.py --write`).
+
+## [2.30.14] - 2026-12-03 (tagged, never published)
+
+2.30.13 was tagged (`v2.30.13`) but never reached PyPI; its changes are
+included here. The 2.30.13 release
 workflow named a CI image directory (`~/.scitex/dev/containers/`) that only
 some runners have, and the build leg on scitex-ci-04 refused to run. The
 retries were pinned to one host (compute-02). Its three test legs then each
