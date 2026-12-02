@@ -7,7 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.30.13] - 2026-11-27
+## [2.30.14] - 2026-12-03
+
+2.30.13 was tagged (`v2.30.13`) but never reached PyPI, so 2.30.14 is the
+first published release that contains its changes. The 2.30.13 release
+workflow named a CI image directory (`~/.scitex/dev/containers/`) that only
+some runners have, and the build leg on scitex-ci-04 refused to run. The
+retries were pinned to one host (compute-02). Its three test legs then each
+unpacked a cold ~12 GiB `[all,dev]` install into the same root filesystem
+and ran out of disk. The tag stays where it is; 2.30.13 will not be
+published.
+
+### Fixed
+- Release CI resolves its CI image by digest: the pinned sha256 selects
+  `ci-cpu-sha256-<sha>.sif` in the runner image store
+  (`~/.scitex/dev/runtime/containers/`), which every `scitex-org-cpu` runner
+  has. A copy that does not verify is never run. The host pin is removed.
+- The test legs share one uv cache per host (#430). The owned scratch
+  removal bound is 300 s instead of 10 s, so removing a full `[all,dev]`
+  install no longer fails a green leg.
+
+### Added
+- `scitex api list` lists the public API of the installed SciTeX packages
+  (`--json` for machine output).
+
+### Changed
+- Member floors raised to PyPI latest
+  (`scripts/release/sync_member_floors.py --write`), including
+  `scitex-dev>=0.68.3`, `scitex-clew>=0.38.1`, `scitex-writer>=2.48.0`,
+  `scitex-config>=0.4.1`, `scitex-stats>=1.2.0`,
+  `scitex-notification>=0.5.0`, `scitex-security>=0.3.1`,
+  `scitex-dataset>=0.16.0`, `figrecipe>=0.45.2`, `crossref-local>=0.8.3`,
+  `scitex-template>=0.7.6`, `scitex-agent-container>=0.42.2`.
+
+## [2.30.13] - 2026-11-27 (tagged, never published)
 
 ### Changed
 - `scitex[clew]` also installs `scitex-dev[local-store]`, which bundles
