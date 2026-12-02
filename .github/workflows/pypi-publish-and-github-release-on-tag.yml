@@ -20,18 +20,20 @@ concurrency:
   cancel-in-progress: false
 env:
   SCITEX_CI_APPTAINER: ${{ vars.SCITEX_CI_APPTAINER }}
-  SCITEX_CI_SIF: '~/.scitex/dev/containers/ci-cpu-sha256-aa5836a6c317640d7e20f01eb79aa7385b3dca2f369b595065c50ba3dd34a7d5.sif'
+  # The pinned digest is the image identity. The path is the content-addressed
+  # runner image store (staged on every scitex-org-cpu runner), the same one
+  # the org variable SCITEX_CI_SIF names; this repo's own SCITEX_CI_SIF
+  # variable is a mutable alias and is not used. exec-in-sif.sh re-derives the
+  # store path from the digest and refuses to run any copy that does not verify.
+  SCITEX_CI_SIF: '~/.scitex/dev/runtime/containers/ci-cpu-sha256-aa5836a6c317640d7e20f01eb79aa7385b3dca2f369b595065c50ba3dd34a7d5.sif'
   SCITEX_CI_SIF_SHA256: aa5836a6c317640d7e20f01eb79aa7385b3dca2f369b595065c50ba3dd34a7d5
   RELEASE_TAG: ${{ inputs.version || github.ref_name }}
 
 jobs:
-  # Native jobs run on scitex-compute-02, where the CI SIF is staged. The
-  # generic pool also holds compute-04 (disk-full; its runners lack the SIF
-  # under ~/.scitex/dev/containers), which refused v2.30.13's legs.
   admission:
     uses: scitex-ai/.github/.github/workflows/runner-admission.yml@d7d96c34d68cdfbb5503a933591f7748b5aa30ee
     with:
-      runs_on: '["self-hosted","Linux","X64","scitex-org-cpu","scitex-compute-02"]'
+      runs_on: '["self-hosted","Linux","X64","scitex-org-cpu"]'
 
   preflight:
     needs: admission
@@ -71,7 +73,7 @@ jobs:
   test:
     needs: [admission, preflight]
     if: needs.admission.outputs.native_authorized == 'true'
-    runs-on: ${{ fromJSON('{"group":"Organization","labels":["self-hosted","Linux","X64","scitex-org-cpu","scitex-compute-02"]}') }}
+    runs-on: ${{ fromJSON('{"group":"Organization","labels":["self-hosted","Linux","X64","scitex-org-cpu"]}') }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -88,7 +90,7 @@ jobs:
   build:
     needs: [admission, preflight, test]
     if: needs.admission.outputs.native_authorized == 'true'
-    runs-on: ${{ fromJSON('{"group":"Organization","labels":["self-hosted","Linux","X64","scitex-org-cpu","scitex-compute-02"]}') }}
+    runs-on: ${{ fromJSON('{"group":"Organization","labels":["self-hosted","Linux","X64","scitex-org-cpu"]}') }}
     # The Sphinx docs bundle for the wheel (PS-121) is rendered in this job;
     # a cold docs install plus the ~6 min Sphinx build needs the headroom.
     timeout-minutes: 60
@@ -110,7 +112,7 @@ jobs:
   publish:
     needs: [admission, preflight, build]
     if: needs.admission.outputs.native_authorized == 'true'
-    runs-on: ${{ fromJSON('{"group":"Organization","labels":["self-hosted","Linux","X64","scitex-org-cpu","scitex-compute-02"]}') }}
+    runs-on: ${{ fromJSON('{"group":"Organization","labels":["self-hosted","Linux","X64","scitex-org-cpu"]}') }}
     timeout-minutes: 15
     environment:
       name: pypi
