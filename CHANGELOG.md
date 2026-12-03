@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The CLI audit no longer depends on the CI runner's home directory. `email`
+  (`scitex notification email`) is now declared in the repository's own
+  `.scitex/dev/cli-audit-dict.yaml`. The audit's §1d check had passed or
+  failed depending on whether the runner's `~/.scitex/dev/cli-audit-dict.yaml`
+  listed it.
+
 ## [2.30.15] - 2026-12-03
 
 2.30.14 was tagged (`v2.30.14`) but never reached PyPI. Its release
