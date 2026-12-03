@@ -12,7 +12,9 @@ an old member that the released umbrella was never tested against; an exact
 
 Usage::
 
-    python scripts/release/sync_member_floors.py --check   # release gate, exit 1 on drift
+    python scripts/release/sync_member_floors.py --check   # exit 1 on drift
+    python scripts/release/sync_member_floors.py --check --as-of 2026-12-03T05:00:00+09:00
+                                                           # release gate
     python scripts/release/sync_member_floors.py --write   # raise every floor to PyPI latest
 
 ``--check`` refuses (exit 1) when any member is exact-pinned, has no floor, or
@@ -20,6 +22,15 @@ has a floor older than its PyPI latest, and when PyPI cannot be queried: a
 release gate that silently passes on a network error is no gate. ``--write``
 rewrites only the version text of each member declaration, preserving
 comments, ordering and extras.
+
+``--as-of`` makes the check time-consistent. The release gate passes the
+commit time of the release source's last ``pyproject.toml`` change, and
+floors are judged against the newest final, unyanked release each member
+had published by then. A member released after the floors were written can
+no longer refuse a release: v2.30.14 was tagged and then refused because
+four members were released during its ~30 min cut->promote->tag window.
+A floor that was already stale when it was written still fails, which is
+what the gate exists for (2.30.8 shipped floors months behind).
 """
 
 from __future__ import annotations
@@ -30,10 +41,11 @@ import re
 import sys
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from pathlib import Path
 from typing import Callable, Optional
 
-from packaging.version import Version
+from packaging.version import InvalidVersion, Version
 
 PYPROJECT = Path(__file__).resolve().parents[2] / "pyproject.toml"
 
@@ -58,6 +70,43 @@ def query_pypi_latest(name: str, timeout: float = 20.0) -> Optional[str]:
             return json.load(response)["info"]["version"]
     except (OSError, ValueError, KeyError):
         return None
+
+
+def latest_as_of(releases: dict, as_of: datetime) -> Optional[str]:
+    """Newest final, unyanked release with a file uploaded at or before ``as_of``.
+
+    ``releases`` is PyPI's JSON ``releases`` mapping (version -> file list).
+    """
+    eligible = []
+    for text, files in releases.items():
+        try:
+            version = Version(text)
+        except InvalidVersion:
+            continue
+        if version.is_prerelease or version.is_devrelease:
+            continue
+        uploads = [
+            datetime.fromisoformat(f["upload_time_iso_8601"].replace("Z", "+00:00"))
+            for f in files
+            if not f.get("yanked")
+        ]
+        if uploads and min(uploads) <= as_of:
+            eligible.append(version)
+    return str(max(eligible)) if eligible else None
+
+
+def pypi_query_as_of(as_of: datetime, timeout: float = 20.0) -> PypiQuery:
+    """A query returning each member's newest PyPI release as of ``as_of``."""
+
+    def _query(name: str) -> Optional[str]:
+        url = f"https://pypi.org/pypi/{name}/json"
+        try:
+            with urllib.request.urlopen(url, timeout=timeout) as response:
+                return latest_as_of(json.load(response)["releases"], as_of)
+        except (OSError, ValueError, KeyError):
+            return None
+
+    return _query
 
 
 def find_members(text: str) -> list[re.Match]:
@@ -109,7 +158,19 @@ def main(argv: Optional[list[str]] = None, query: PypiQuery = query_pypi_latest)
         "--write", action="store_true", help="raise floors to PyPI latest"
     )
     parser.add_argument("--pyproject", type=Path, default=PYPROJECT)
+    parser.add_argument(
+        "--as-of",
+        type=datetime.fromisoformat,
+        help="judge floors against the newest releases published at or before "
+        "this ISO 8601 time (the release source's last pyproject.toml commit), "
+        "not against releases made after the floors were written",
+    )
     args = parser.parse_args(argv)
+    if args.as_of is not None:
+        if args.as_of.tzinfo is None:
+            parser.error("--as-of needs a timezone offset")
+        if query is query_pypi_latest:
+            query = pypi_query_as_of(args.as_of)
 
     text = args.pyproject.read_text()
     latest = resolve_latest({m["name"] for m in find_members(text)}, query)
@@ -131,7 +192,8 @@ def main(argv: Optional[list[str]] = None, query: PypiQuery = query_pypi_latest)
             file=sys.stderr,
         )
         return 1
-    print(f"OK: all {len(latest)} member floors are at PyPI latest")
+    when = f" as of {args.as_of.isoformat()}" if args.as_of else ""
+    print(f"OK: all {len(latest)} member floors are at PyPI latest{when}")
     return 0
 
 

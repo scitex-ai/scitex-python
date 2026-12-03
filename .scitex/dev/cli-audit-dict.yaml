@@ -1,0 +1,10 @@
+# scitex project-level CLI audit dictionary (scitex-dev audit-cli §1c/§1d).
+#
+# Terms used in the umbrella's command tree that are not in the bundled
+# catalog or the Moby POS list. Declared here, in the repo, so the audit
+# result does not depend on whichever ~/.scitex/dev/cli-audit-dict.yaml the
+# CI runner's HOME happens to hold.
+
+nouns:
+  # `scitex notification email <verb>` — the e-mail channel group.
+  - email

@@ -45,7 +45,7 @@ cleanup_owned_tmp() {
         current_id="$(stat -c '%d:%i:%u:%a' -- "$OWNED_TMPDIR" 2>/dev/null)" || cleanup_result=1
         if [ "$cleanup_result" -eq 0 ] && [ ! -L "$OWNED_TMPDIR" ] && [ -d "$OWNED_TMPDIR" ] &&
            [ -n "$OWNED_TMP_ID" ] && [ "$current_id" = "$OWNED_TMP_ID" ]; then
-            /usr/bin/timeout --signal=TERM --kill-after=2s 10s \
+            /usr/bin/timeout --signal=TERM --kill-after=5s 300s \
                 /usr/bin/rm -rf --one-file-system -- "$OWNED_TMPDIR" || cleanup_result=$?
         else
             cleanup_result=1

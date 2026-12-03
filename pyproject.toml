@@ -11,7 +11,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scitex"
-version = "2.30.13"
+version = "2.30.15"
 description = "A comprehensive Python library for scientific computing and data analysis"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -79,15 +79,15 @@ dependencies = [
     # Config + env loading (scitex.helpers.load_scitex_env delegates here)
     "scitex-config>=0.4.1",
     # Reproducibility Verification
-    "scitex-clew>=0.37.1",
+    "scitex-clew>=0.38.1",
     # App SDK — unified file storage for local + cloud
     "scitex-app>=0.26.1",
     # Delegated core modules (thin re-exports)
-    "scitex-dev>=0.67.0",
+    "scitex-dev>=0.68.3",
     "scitex-io>=0.7.0",
-    "scitex-stats>=1.0.0",
-    "scitex-audio>=0.3.0",
-    "scitex-notification>=0.2.9",
+    "scitex-stats>=1.2.0",
+    "scitex-audio>=0.3.2",
+    "scitex-notification>=0.6.0",
     "scitex-notebook>=0.1.4",
     # Delegated modules from #51 standalonization
     "scitex-db>=0.2.1",
@@ -100,10 +100,10 @@ dependencies = [
     "scitex-etc>=0.2.1",  # media shipped here; scitex.media re-exports scitex_etc.media
     "scitex-genai>=0.2.1",
     "scitex-gists>=0.1.8",
-    "scitex-security>=0.2.0",
+    "scitex-security>=0.3.1",
     "scitex-logging>=0.3.0",
     "scitex-dict>=0.1.8",
-    "scitex-browser>=0.1.15",
+    "scitex-browser>=0.1.17",
     "scitex-str>=0.1.14",
     "scitex-benchmark>=0.1.5",
     "scitex-context>=0.1.5",
@@ -113,7 +113,7 @@ dependencies = [
     "scitex-os>=0.1.9",
     "scitex-pd>=0.1.6",  # pandas utilities — pinned-in-core so scitex.pd works out of the box
     "scitex-tex>=0.1.8",
-    "figrecipe>=0.45.1",
+    "figrecipe>=0.46.2",
     "scitex-ui>=0.23.1",
 ]
 
@@ -182,12 +182,12 @@ genai = [
 # Audio Module - Text-to-Speech
 # Use: pip install scitex[audio]
 audio = [
-    "scitex-audio>=0.3.0",
+    "scitex-audio>=0.3.2",
 ]
 
 # Audit Module - Code and security auditing
 # Use: pip install scitex[audit]
-audit = ["scitex-security>=0.2.0"]
+audit = ["scitex-security>=0.3.1"]
 
 # Benchmark Module - Performance monitoring
 # Use: pip install scitex[benchmark]
@@ -212,7 +212,7 @@ browser = [
     "playwright>=1.40.0",
     "aiohttp",
     "matplotlib",
-    "scitex-browser>=0.1.15",
+    "scitex-browser>=0.1.17",
 ]
 
 # Capture Module - Screenshot capture
@@ -289,15 +289,15 @@ db = [
 
 # Dataset Module - Dataset management
 # Use: pip install scitex[dataset]
-dataset = ["scitex-dataset>=0.15.0"]
+dataset = ["scitex-dataset>=0.16.0"]
 
 # HPC Module - Cluster job submission and monitoring (scitex-hpc)
 # Use: pip install scitex[hpc]
-hpc = ["scitex-hpc>=0.9.1"]
+hpc = ["scitex-hpc>=0.9.2"]
 
 # Live Paper Module - Live manuscript with per-claim state (scitex-live-paper)
 # Use: pip install scitex[live-paper]
-live-paper = ["scitex-live-paper>=0.5.4"]
+live-paper = ["scitex-live-paper>=0.5.5"]
 
 # Datetime Module - Date and time utilities
 # Use: pip install scitex[datetime]
@@ -521,7 +521,7 @@ notebook = [
 # Notification Module - Phone call, SMS, and other notifications
 # Use: pip install scitex[notification]
 notification = [
-    "scitex-notification>=0.2.9",
+    "scitex-notification>=0.6.0",
 ]
 
 # OS Module - OS utilities
@@ -563,7 +563,7 @@ plt = [
     "pyyaml",
     "joblib",
     "ruamel.yaml",
-    "figrecipe>=0.45.1",
+    "figrecipe>=0.46.2",
 ]
 
 # Project Module - Project management (OPTIONAL peer: scitex-hub.project)
@@ -615,7 +615,7 @@ rng = [
 scholar-gui = [
     "flask>=2.0.0",
     "click",
-    "crossref-local>=0.8.1",
+    "crossref-local>=0.8.3",
     "openalex-local>=0.7.9",
 ]
 
@@ -656,7 +656,7 @@ scholar = [
     "sql-manager",
     "ruamel.yaml",
     # Standalone packages
-    "crossref-local>=0.8.1",
+    "crossref-local>=0.8.3",
     "openalex-local>=0.7.9",
     "connectedpapers-py",
     # # Heavy dependencies handled by _AVAILABLE flags
@@ -670,7 +670,7 @@ schema = []
 
 # Canonical security scanner and GitHub alerts (ADR-0002).
 # Use: pip install scitex[security]
-security = ["scitex-security>=0.2.0"]
+security = ["scitex-security>=0.3.1"]
 
 # Session Module - Session management
 # Use: pip install scitex[session]
@@ -695,7 +695,7 @@ social = [
 # Stats Module - Statistical analysis
 # Use: pip install scitex[stats]
 stats = [
-    "scitex-stats>=1.0.0",
+    "scitex-stats>=1.2.0",
     "scipy",
     "statsmodels",
     "matplotlib",
@@ -717,7 +717,7 @@ str = [
 # Use: pip install scitex[template]
 # Delegates to standalone scitex-template package (per general rule §12).
 template = [
-    "scitex-template>=0.7.5",
+    "scitex-template>=0.7.6",
 ]
 
 # Tex Module - LaTeX utilities
@@ -795,12 +795,12 @@ web = [
 # for the per-user local provenance store, so a fresh machine records and
 # verifies provenance with no store configuration (scitex-dev#1111). On newer
 # Pythons the store uses system binaries (apt/brew/conda) and says so if absent.
-clew = ["scitex-clew>=0.37.1", "scitex-dev[local-store]>=0.67.0"]
+clew = ["scitex-clew>=0.38.1", "scitex-dev[local-store]>=0.68.3"]
 
 # Writer Module - Academic paper writing
 # Use: pip install scitex[writer]
 writer = [
-    "scitex-writer>=2.45.1",  # Core writer package (single source of truth)
+    "scitex-writer>=2.48.0",  # Core writer package (single source of truth)
     "yq",
     "xlsx2csv",
     "csv2latex",
@@ -864,10 +864,10 @@ dev = [
     "click",
     "connectedpapers-py",
     "crawl4ai",
-    "crossref-local>=0.8.1",
+    "crossref-local>=0.8.3",
     "csv2latex",
     "feedparser",
-    "figrecipe>=0.45.1",
+    "figrecipe>=0.46.2",
     "flask>=2.0.0",
     "geom_median",
     "GitPython",
@@ -946,26 +946,26 @@ dev = [
     "scholarly",
     "scikit-learn",
     "scipy",
-    "scitex-agent-container>=0.42.1",
-    "scitex-audio>=0.3.0",
-    "scitex-security>=0.2.0",
-    "scitex-browser>=0.1.15",
-    "scitex-clew>=0.37.1",
+    "scitex-agent-container>=0.42.2",
+    "scitex-audio>=0.3.2",
+    "scitex-security>=0.3.1",
+    "scitex-browser>=0.1.17",
+    "scitex-clew>=0.38.1",
     # NOTE: scitex-hub (optional peer powering cloud/module/project; formerly
     # scitex-cloud) reaches dev/CI installs through [all] (scitex[cloud] etc.).
     "scitex-container>=0.4.4",
-    "scitex-dataset>=0.15.0",
-    "scitex-dev>=0.67.0",
+    "scitex-dataset>=0.16.0",
+    "scitex-dev>=0.68.3",
     "scitex-etc>=0.2.1",
     "scitex-genai>=0.2.1",
     "scitex-io>=0.7.0",
     "scitex-logging>=0.3.0",
-    "scitex-notification>=0.2.9",
+    "scitex-notification>=0.6.0",
     "scitex-scholar>=1.29.5",
     "scitex-ssh>=1.2.1",
-    "scitex-stats>=1.0.0",
+    "scitex-stats>=1.2.0",
     "scitex-ui>=0.23.1",
-    "scitex-writer>=2.45.1",
+    "scitex-writer>=2.48.0",
     "seaborn",
     "selenium",
     "setuptools",
@@ -1095,9 +1095,9 @@ all = [
 # ============================================
 # Tool Configurations
 # ============================================
-linter = ["scitex-dev>=0.67.0"]
+linter = ["scitex-dev>=0.68.3"]
 orochi = ["scitex-orochi>=0.17.0"]
-agent-container = ["scitex-agent-container>=0.42.1"]
+agent-container = ["scitex-agent-container>=0.42.2"]
 
 [tool.hatch.version]
 path = "src/scitex/__version__.py"
