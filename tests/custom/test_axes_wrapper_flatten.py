@@ -18,28 +18,7 @@ import scitex
 import scitex.plt as mplt
 
 
-@pytest.fixture
-def clew_capture_off():
-    """Run without clew's automatic recording (``SCITEX_CLEW_CAPTURE=0``).
-
-    This test checks the axes wrapper, not provenance. With capture on, its
-    ``scitex.io.save`` is the suite's first save on gw0 and pays the clew
-    store's first-use bring-up against the shared CI PostgreSQL. In CI that
-    bring-up exceeded the 60 s pytest timeout while other workers created the
-    same store. Provenance capture is covered by scitex-clew's own suite.
-    """
-    previous = os.environ.get("SCITEX_CLEW_CAPTURE")
-    os.environ["SCITEX_CLEW_CAPTURE"] = "0"
-    try:
-        yield
-    finally:
-        if previous is None:
-            os.environ.pop("SCITEX_CLEW_CAPTURE", None)
-        else:
-            os.environ["SCITEX_CLEW_CAPTURE"] = previous
-
-
-def test_flatten_maintains_wrapper(clew_capture_off):
+def test_flatten_maintains_wrapper():
     """Test that AxesWrapper.flatten() maintains wrapper types."""
     print("Testing AxesWrapper.flatten() with multiple axes...")
 
@@ -96,4 +75,3 @@ def test_flatten_maintains_wrapper(clew_capture_off):
         else:
             print(f"CSV export not found. Expected at: {csv_path} or {alt_csv_path}")
             return False
-

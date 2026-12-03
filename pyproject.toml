@@ -79,11 +79,11 @@ dependencies = [
     # Config + env loading (scitex.helpers.load_scitex_env delegates here)
     "scitex-config>=0.4.1",
     # Reproducibility Verification
-    "scitex-clew>=0.38.1",
+    "scitex-clew>=0.42.0",
     # App SDK — unified file storage for local + cloud
     "scitex-app>=0.26.1",
     # Delegated core modules (thin re-exports)
-    "scitex-dev>=0.68.3",
+    "scitex-dev>=0.70.1",
     "scitex-io>=0.7.0",
     "scitex-stats>=1.2.0",
     "scitex-audio>=0.3.2",
@@ -795,7 +795,7 @@ web = [
 # for the per-user local provenance store, so a fresh machine records and
 # verifies provenance with no store configuration (scitex-dev#1111). On newer
 # Pythons the store uses system binaries (apt/brew/conda) and says so if absent.
-clew = ["scitex-clew>=0.38.1", "scitex-dev[local-store]>=0.68.3"]
+clew = ["scitex-clew>=0.42.0", "scitex-dev[local-store]>=0.70.1"]
 
 # Writer Module - Academic paper writing
 # Use: pip install scitex[writer]
@@ -950,12 +950,12 @@ dev = [
     "scitex-audio>=0.3.2",
     "scitex-security>=0.3.1",
     "scitex-browser>=0.1.17",
-    "scitex-clew>=0.38.1",
+    "scitex-clew>=0.42.0",
     # NOTE: scitex-hub (optional peer powering cloud/module/project; formerly
     # scitex-cloud) reaches dev/CI installs through [all] (scitex[cloud] etc.).
     "scitex-container>=0.4.4",
     "scitex-dataset>=0.16.0",
-    "scitex-dev>=0.68.3",
+    "scitex-dev>=0.70.1",
     "scitex-etc>=0.2.1",
     "scitex-genai>=0.2.1",
     "scitex-io>=0.7.0",
@@ -1095,7 +1095,7 @@ all = [
 # ============================================
 # Tool Configurations
 # ============================================
-linter = ["scitex-dev>=0.68.3"]
+linter = ["scitex-dev>=0.70.1"]
 orochi = ["scitex-orochi>=0.17.0"]
 agent-container = ["scitex-agent-container>=0.42.2"]
 
