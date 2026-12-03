@@ -31,6 +31,15 @@ if not __debug__:
 
 HERE = Path(__file__).parent
 REPOSITORY = HERE.parent.parent
+
+#: Hang guard for every git/bash/python subprocess these controls start. It is
+#: a bound against a stuck child, not a speed assertion: on a loaded CI host a
+#: plain `git init` took longer than the former 7 s (scitex-python develop,
+#: run 47021615499, TimeoutExpired in layout_fixture), which failed the
+#: controls for a reason unrelated to release identity. The test wrapping this
+#: file (tests/integration/test_release_identity_controls.py) bounds the whole
+#: run at 600 s.
+SUBPROCESS_TIMEOUT_S = 120
 HELPER = HERE / "release-identity.py"
 HELPER_SHA = hashlib.sha256(HELPER.read_bytes()).hexdigest()
 SPEC = importlib.util.spec_from_file_location("owned_umbrella_release_identity", HELPER)
@@ -53,7 +62,7 @@ def git(*arguments):
         ["/usr/bin/git", "-C", str(REPOSITORY), *arguments],
         check=True,
         capture_output=True,
-        timeout=7,
+        timeout=SUBPROCESS_TIMEOUT_S,
         env={
             "PATH": "/usr/bin:/bin",
             "LANG": "C.UTF-8",
@@ -1331,7 +1340,7 @@ class UmbrellaSelectionTests(unittest.TestCase):
                 ["git", "-C", str(root), *arguments],
                 check=True,
                 capture_output=True,
-                timeout=7,
+                timeout=SUBPROCESS_TIMEOUT_S,
                 env=environment,
             ).stdout
 
@@ -1519,7 +1528,7 @@ class UmbrellaSelectionTests(unittest.TestCase):
             subprocess.run(
                 ["/bin/bash", str(wrapper), *case],
                 capture_output=True,
-                timeout=7,
+                timeout=SUBPROCESS_TIMEOUT_S,
                 env={"PATH": "/usr/bin:/bin", "HOME": "/synthetic-not-created"},
             ).returncode
             for case in cases
@@ -1557,7 +1566,7 @@ def wrapper_with_store(hint, store_bytes, alias_bytes=None):
             ["/bin/bash", str(HERE / "exec-in-sif.sh"), "build-in-sif.sh", "3.12"],
             capture_output=True,
             text=True,
-            timeout=7,
+            timeout=SUBPROCESS_TIMEOUT_S,
             cwd=root,
             env=env,
         )
@@ -1729,7 +1738,7 @@ class DocsBundleTests(unittest.TestCase):
             result = subprocess.run(
                 [*command, str(root / "w.whl"), str(root / "s.tar.gz")],
                 capture_output=True,
-                timeout=7,
+                timeout=SUBPROCESS_TIMEOUT_S,
             )
         # Assert
         assert result.returncode == 0 and b'"members": 3' in result.stdout
@@ -2200,11 +2209,11 @@ def owned_driver_fixture(mode):
                         raise RuntimeError("owned driver fixture did not become ready")
                     time.sleep(0.01)
                 process.send_signal(signal.SIGINT if mode == "int" else signal.SIGTERM)
-            stdout, stderr = process.communicate(timeout=7)
+            stdout, stderr = process.communicate(timeout=SUBPROCESS_TIMEOUT_S)
         except BaseException:
             if process.poll() is None:
                 os.killpg(process.pid, signal.SIGKILL)
-            process.communicate(timeout=7)
+            process.communicate(timeout=SUBPROCESS_TIMEOUT_S)
             raise
         root = Path((parent / "root").read_text())
         child = int((parent / "child").read_text())
