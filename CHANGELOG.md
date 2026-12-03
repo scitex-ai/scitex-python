@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Require `scitex-config>=0.4.1`. Since 0.4.0, `import scitex` no longer
+  copies `./.env` or `~/.env` into `os.environ`; `stx.config.read_dotenv()`
+  returns the values without exporting them, and `stx.config.load_dotenv()`
+  takes `keys=[...]` (calling it without `keys` is deprecated). The config
+  API docs now describe both.
+
 ### Fixed
 - The CLI audit no longer depends on the CI runner's home directory. `email`
   (`scitex notification email`) is now declared in the repository's own
