@@ -190,7 +190,7 @@ This package is licensed under [AGPL-3.0](LICENSE), with commercial licensing de
 
 `scitex` is part of [SciTeX](https://scitex.ai), providing the Python umbrella and integration entry points.
 
->Four Freedoms for Research
+>Four Freedoms for Scientific Research
 >
 >0. The freedom to **run** your research anywhere — your machine, your terms.
 >1. The freedom to **study** how every step works — from raw data to final manuscript.

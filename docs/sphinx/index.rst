@@ -28,7 +28,7 @@ itself -- it delegates to sub-packages.
 - **scitex-ui** (`docs <https://scitex-ui.readthedocs.io/>`_): Shared React/TypeScript component library
 - **figrecipe** (`docs <https://figrecipe.readthedocs.io/>`_): Reference app -- figures, diagrams, recipes
 
-Four Freedoms for Research
+Four Freedoms for Scientific Research
 --------------------------
 
 0. The freedom to **run** your research anywhere -- your machine, your terms.
