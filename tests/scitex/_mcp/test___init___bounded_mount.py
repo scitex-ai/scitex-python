@@ -48,6 +48,12 @@ def ping() -> str:
     return "pong"
 """
 
+# Per-peer resolve budget for these fixtures. The "fast" peer imports fastmcp,
+# which on a release leg running one xdist worker per core took longer than
+# 1.0s: v2.30.15's test (3.13) leg skipped the fast peer as hung. 5s is still
+# far below the hung peer's 30s sleep, so every bound below stays meaningful.
+_PEER_BUDGET = 5.0
+
 _HUNG_PEER = """
 # Simulates a peer whose _mcp_server import wedges at init (store-wedge etc.).
 import time
@@ -130,7 +136,7 @@ def bounded_resolve(tmp_path_factory):
     try:
         peers = [("bmfastpeer", "fastns"), ("bmhungpeer", "hungns")]
         start = monotonic()
-        resolved, skipped = umbrella._resolve_peers_bounded(peers, 1.0)
+        resolved, skipped = umbrella._resolve_peers_bounded(peers, _PEER_BUDGET)
         elapsed = monotonic() - start
         yield _Resolve(elapsed, dict(resolved), dict(skipped))
     finally:
@@ -143,8 +149,8 @@ def test_bounded_resolve_does_not_hang(bounded_resolve):
     outcome = bounded_resolve
     # Act
     elapsed = outcome.elapsed
-    # Assert — bounded by ~timeout (1s), nowhere near the hung peer's 30s sleep.
-    assert elapsed < 6.0
+    # Assert — bounded by ~the budget, nowhere near the hung peer's 30s sleep.
+    assert elapsed < 15.0
 
 
 def test_bounded_resolve_reports_hung_peer_skipped(bounded_resolve):
@@ -285,7 +291,7 @@ def resolve_with_infinite_peer(tmp_path_factory):
         # abandoned after the budget and never blocks the run.
         peers = [("bmfastpeer4", "fastns4"), ("bminfpeer", "infns")]
         start = monotonic()
-        resolved, skipped = umbrella._resolve_peers_bounded(peers, 1.0)
+        resolved, skipped = umbrella._resolve_peers_bounded(peers, _PEER_BUDGET)
         elapsed = monotonic() - start
         yield SimpleNamespace(
             elapsed=elapsed, resolved=dict(resolved), skipped=dict(skipped)
@@ -300,8 +306,8 @@ def test_infinite_peer_does_not_hang(resolve_with_infinite_peer):
     outcome = resolve_with_infinite_peer
     # Act
     elapsed = outcome.elapsed
-    # Assert — bounded by ~timeout (1s) even though the import never returns.
-    assert elapsed < 6.0
+    # Assert — bounded by ~the budget even though the import never returns.
+    assert elapsed < 15.0
 
 
 def test_infinite_peer_is_skipped(resolve_with_infinite_peer):
@@ -351,7 +357,7 @@ def register_outcome(tmp_path_factory):
     try:
         start = monotonic()
         umbrella.register_all_tools(
-            probe, iter_registry=fake_iter_registry, peer_timeout=1.0
+            probe, iter_registry=fake_iter_registry, peer_timeout=_PEER_BUDGET
         )
         elapsed = monotonic() - start
         warnings_text = "\n".join(
