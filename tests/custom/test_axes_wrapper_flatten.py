@@ -22,14 +22,14 @@ def test_flatten_maintains_wrapper():
     """Test that AxesWrapper.flatten() maintains wrapper types."""
     print("Testing AxesWrapper.flatten() with multiple axes...")
 
-    # Create a figure with a grid of axes (2x2)
+    # Arrange: a 2x2 grid of wrapped axes
     fig, axes = mplt.subplots(nrows=2, ncols=2, figsize=(8, 8))
 
     # Print type info for debugging
     print(f"Type of axes: {type(axes)}")
     print(f"Shape of axes: {axes.shape}")
 
-    # Check if the wrapper is preserved when using flatten()
+    # Act: flatten, then plot through every flattened axis
     flattened_axes = list(axes.flatten())
 
     # Print count of flattened axes
@@ -46,7 +46,7 @@ def test_flatten_maintains_wrapper():
         ax.track = True
         ax.plot([1, 2, 3], [i + 1, i + 2, i + 3], id=f"test_plot_{i}")
 
-    # Verify that tracking worked on all axes
+    # Assert: every flattened axis kept its tracking wrapper
     for i, ax in enumerate(flattened_axes):
         if hasattr(ax, "_ax_history"):
             history_count = len(ax._ax_history)
@@ -75,8 +75,3 @@ def test_flatten_maintains_wrapper():
         else:
             print(f"CSV export not found. Expected at: {csv_path} or {alt_csv_path}")
             return False
-
-
-if __name__ == "__main__":
-    success = test_flatten_maintains_wrapper()
-    print(f"\nTest result: {'PASSED' if success else 'FAILED'}")

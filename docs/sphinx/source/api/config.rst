@@ -78,8 +78,14 @@ Utility Functions
 - ``get_config(path)`` -- Get singleton ScitexConfig instance
 - ``get_paths(base_dir)`` -- Get singleton ScitexPaths instance
 - ``load_yaml(path)`` -- Load YAML with env var substitution
-- ``load_dotenv(path)`` -- Load ``.env`` file
+- ``read_dotenv(path)`` -- Parse ``.env`` file(s) into a dict; ``os.environ`` is not modified
+- ``load_dotenv(path, keys=[...])`` -- Export only the named ``.env`` variables into ``os.environ``
+  (process env wins). Calling it without ``keys`` exports every variable and is deprecated.
 - ``get_scitex_dir()`` -- Get SCITEX_DIR with precedence
+
+SciTeX packages do not load ``.env`` files into ``os.environ``. Package settings come from
+the process environment or from ``{~,<project-root>}/.scitex/<package>/`` (``local_state``).
+``read_dotenv`` and ``load_dotenv`` are opt-in helpers for your own scripts.
 
 API Reference
 -------------
