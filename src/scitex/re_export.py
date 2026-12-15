@@ -28,7 +28,6 @@ it stays explicit.
 from __future__ import annotations
 
 import importlib
-import importlib.util as _importlib_util
 import sys
 import warnings
 from importlib.abc import Loader, MetaPathFinder
@@ -45,6 +44,7 @@ from ._canonical_redirects import (
 from ._canonical_redirects import (
     venv_pip_hint as _venv_pip_hint,
 )
+from ._peer_stub import make_missing_peer_stub as _make_missing_peer_stub
 
 
 # =============================================================================
@@ -328,34 +328,13 @@ def register_external_lazy_modules() -> None:
 
     Mechanism: ``importlib.util.LazyLoader`` wraps the real loader;
     ``module_from_spec`` returns a proxy that delegates ``__getattr__`` to a
-    deferred ``exec_module()``.
+    deferred ``exec_module()``. Dotted targets (``scitex_etc.media``) are
+    located without importing their parent package; see
+    :mod:`scitex._lazy_registration`.
     """
-    for _short, _ext in EXTERNAL_REEXPORTS.items():
-        # Resolve the primary external, else its registered fallback (the
-        # security-ADR conflict case). The first candidate that is importable
-        # wins; both are pre-registered lazily under `scitex.<short>`.
-        _candidates = [_ext]
-        _fb = _EXTERNAL_FALLBACKS.get(_short)
-        if _fb is not None:
-            _candidates.append(_fb)
-        if any(_c in sys.modules for _c in _candidates):
-            # Already imported (e.g. by user code earlier in this process); reuse.
-            _hit = next(_c for _c in _candidates if _c in sys.modules)
-            sys.modules[f"scitex.{_short}"] = sys.modules[_hit]
-            continue
-        for _target in _candidates:
-            try:
-                _spec = _importlib_util.find_spec(_target)
-            except (ImportError, ModuleNotFoundError):
-                continue  # this candidate's parent is missing — try the next
-            if _spec is None or _spec.loader is None:
-                continue  # missing optional dep — try fallback, else proxy
-            _spec.loader = _importlib_util.LazyLoader(_spec.loader)
-            _mod = _importlib_util.module_from_spec(_spec)
-            sys.modules[_target] = _mod
-            sys.modules[f"scitex.{_short}"] = _mod
-            _spec.loader.exec_module(_mod)  # records spec; defers body
-            break  # candidate registered — done with this short
+    from ._lazy_registration import register_lazy_modules
+
+    register_lazy_modules(EXTERNAL_REEXPORTS, _EXTERNAL_FALLBACKS)
 
 
 # =============================================================================
@@ -410,36 +389,6 @@ def _build_alias_map() -> dict[str, str]:
             continue  # explicit override wins
         alias[short] = info.get("import_name") or f"scitex_{short.replace('-', '_')}"
     return alias
-
-
-def _make_missing_peer_stub(short: str, peer: str) -> ModuleType:
-    """Return a `ModuleType` that raises `ImportError` on any attribute access.
-
-    Mirrors the contract of `scitex.plt` when `figrecipe` isn't installed.
-    """
-    mod = ModuleType(f"scitex.{short}")
-    mod.__file__ = "<scitex.re_export stub>"
-    mod.__path__ = []  # mark as a package for `import scitex.<short>.<sub>`
-    mod._scitex_peer_missing = True  # type: ignore[attr-defined]
-    mod._scitex_peer_name = peer  # type: ignore[attr-defined]
-
-    install_hint = (
-        f"`{peer}` is required for scitex.{short}. "
-        f"Install with: pip install 'scitex[{short}]' "
-        f"(or: pip install {peer.replace('_', '-')})"
-    )
-
-    def __getattr__(name: str):
-        if name.startswith("_"):
-            raise AttributeError(name)
-        raise ImportError(f"scitex.{short}.{name}: {install_hint}")
-
-    def __dir__():
-        return []
-
-    mod.__getattr__ = __getattr__  # type: ignore[attr-defined]
-    mod.__dir__ = __dir__  # type: ignore[attr-defined]
-    return mod
 
 
 class _ScitexAliasLoader(Loader):
