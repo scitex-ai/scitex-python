@@ -117,6 +117,11 @@ _NAMESPACE_ALIASES: dict[str, str] = {
 # that overruns. Override via ``SCITEX_MCP_PEER_TIMEOUT`` (seconds).
 _DEFAULT_PEER_TIMEOUT = 8.0
 
+# Budget for the second look at a peer that overran the first one. Its import
+# kept running meanwhile: a peer that was only slow answers at once, a hung one
+# costs this much more.
+_SECOND_LOOK_TIMEOUT = 1.0
+
 
 def _peer_timeout() -> float:
     """Per-peer resolve budget in seconds (``SCITEX_MCP_PEER_TIMEOUT`` env)."""
@@ -276,6 +281,10 @@ def _resolve_peers_bounded(
     is the *sum* of the healthy peers' (fast) import times plus ``timeout`` per
     wedged peer — a one-time startup cost, paid for reliability.
 
+    A peer that overran its budget gets one short second look after all others
+    (``_SECOND_LOOK_TIMEOUT``), so a peer that is slow on a busy machine is not
+    lost for the whole session.
+
     Returns ``(resolved, skipped)`` where:
       * ``resolved`` is ``[(namespace, peer_mcp), ...]`` in registry order for
         peers that produced a FastMCP instance, and
@@ -288,12 +297,24 @@ def _resolve_peers_bounded(
     """
     resolved: list[tuple[str, object]] = []
     skipped: list[tuple[str, str]] = []
+    overran: list[tuple[str, str, str]] = []
     for import_name, namespace in peers:
         peer_mcp, reason = _resolve_one_peer_bounded(import_name, namespace, timeout)
-        if reason is not None:
+        if reason is not None and "timed out" in reason:
+            overran.append((import_name, namespace, reason))
+        elif reason is not None:
             skipped.append((namespace, reason))
         elif peer_mcp is not None:
             resolved.append((namespace, peer_mcp))
+
+    for import_name, namespace, first_reason in overran:
+        peer_mcp, reason = _resolve_one_peer_bounded(
+            import_name, namespace, min(timeout, _SECOND_LOOK_TIMEOUT)
+        )
+        if peer_mcp is not None:
+            resolved.append((namespace, peer_mcp))
+        elif reason is not None:
+            skipped.append((namespace, first_reason))
     return resolved, skipped
 
 
