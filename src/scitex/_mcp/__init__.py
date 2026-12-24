@@ -44,7 +44,12 @@ load_scitex_env()
 import scitex_logging as slogging
 from scitex_dev import try_import_optional
 
-from ._compat import get_tools_sync, mounted_namespaces, safe_mount
+from ._compat import (
+    get_tools_sync,
+    mounted_namespaces,
+    safe_mount,
+    single_prefix_names,
+)
 
 logger = slogging.getLogger(__name__)
 
@@ -99,7 +104,11 @@ _SKIP_CATEGORIES = frozenset({"umbrella", "template"})
 #     pandas + numpy via its ``_search`` / ``_plot`` submodules. Same
 #     cold-start waste as ``scitex-types`` (sac real-SIF re-verify of
 #     umbrella 2.30.8).
-_LOCAL_UNMOUNTABLE = frozenset({"scitex-orochi", "scitex-types", "scitex-str"})
+#   - ``scitex-plt``: another name of figrecipe (a ``sys.modules`` alias), so
+#     mounting it listed every figure tool twice.
+_LOCAL_UNMOUNTABLE = frozenset(
+    {"scitex-orochi", "scitex-types", "scitex-str", "scitex-plt"}
+)
 
 # Namespace overrides — registry's ``umbrella_subcommand`` may differ from
 # the prefix consumers already know. Apply these renames so existing tool
@@ -108,6 +117,13 @@ _NAMESPACE_ALIASES: dict[str, str] = {
     "crossref-local": "crossref",
     "openalex-local": "openalex",
     "agent-container": "agent_container",
+}
+
+# Former names of a package that its tools may still carry.
+_RETIRED_PREFIXES: dict[str, tuple[str, ...]] = {
+    "hub": ("cloud",),
+    "crossref": ("crossref_local",),
+    "openalex": ("openalex_local",),
 }
 
 # Per-peer resolve budget. Importing ONE peer's ``_mcp_server`` can hang at
@@ -148,6 +164,20 @@ def _env_gate_key(namespace: str) -> str:
 def _is_enabled(namespace: str) -> bool:
     """Honour ``SCITEX_MCP_USE_<NS>=0`` to skip a peer mount."""
     return os.environ.get(_env_gate_key(namespace), "1") != "0"
+
+
+def _package_switches() -> dict[str, bool]:
+    """``{package: mcp_enabled}`` from the scitex-dev configuration.
+
+    An unreadable configuration is reported and switches nothing off.
+    """
+    try:
+        from scitex_dev import load_config
+
+        return {p.name: bool(p.mcp_enabled) for p in load_config().packages}
+    except Exception as exc:  # noqa: BLE001 — diagnostic, never fatal
+        logger.warning("scitex-dev package switches unreadable, ignored: %s", exc)
+        return {}
 
 
 def _resolve_peer_mcp(import_name: str):
@@ -206,6 +236,7 @@ def _iter_registry() -> Iterable[tuple[str, str, str]]:
     except ImportError:
         logger.warning("scitex-dev not installed — peer MCP auto-mount disabled.")
         return
+    from scitex.cli._lazy_subcommands import SUCCESSORS, _peer_installed
 
     for pip_name, info in ECOSYSTEM.items():
         if _mount_skip(pip_name, info):
@@ -213,6 +244,8 @@ def _iter_registry() -> Iterable[tuple[str, str, str]]:
         import_name = info.get("import_name")
         if not import_name:
             continue
+        if import_name in SUCCESSORS and not _peer_installed(import_name):
+            import_name = SUCCESSORS[import_name]
         namespace = info.get("umbrella_subcommand", pip_name.removeprefix("scitex-"))
         namespace = _NAMESPACE_ALIASES.get(namespace, namespace)
         yield pip_name, import_name, namespace
@@ -318,7 +351,9 @@ def _resolve_peers_bounded(
     return resolved, skipped
 
 
-def register_all_tools(mcp, *, iter_registry=None, peer_timeout=None) -> None:
+def register_all_tools(
+    mcp, *, iter_registry=None, peer_timeout=None, package_switches=None
+) -> None:
     """Mount every peer's FastMCP onto the umbrella, then fold in extras.
 
     Order:
@@ -328,11 +363,12 @@ def register_all_tools(mcp, *, iter_registry=None, peer_timeout=None) -> None:
          peer is SKIPPED with a warning so it can't darken the aggregator, and
          imports are never run concurrently (which would risk an import-lock
          deadlock across the full peer set).
-      2. Peer surfaces needing brand/name adjustment (figrecipe plt_stx,
-         socialia social_*, linter, optional cloud mount).
+      2. Peer surfaces needing brand/name adjustment (socialia social_*, linter).
       3. Umbrella-only inline tools (no peer owns them).
 
-    Each peer is gated by ``SCITEX_MCP_USE_<NAMESPACE>=0`` (default enabled).
+    Each peer is gated by ``SCITEX_MCP_USE_<NAMESPACE>=0`` and by its
+    ``mcp_enabled`` switch in the scitex-dev configuration (both default to
+    enabled). A package that is switched off is not imported.
 
     Args:
         mcp: the umbrella FastMCP server to mount onto.
@@ -342,15 +378,19 @@ def register_all_tools(mcp, *, iter_registry=None, peer_timeout=None) -> None:
             with hand-rolled fixture peers instead of patching module globals.
         peer_timeout: injectable per-peer resolve budget in seconds; defaults
             to :func:`_peer_timeout` (the ``SCITEX_MCP_PEER_TIMEOUT`` env var).
+        package_switches: injectable ``{package: enabled}``; defaults to
+            :func:`_package_switches`.
     """
+    if package_switches is None:
+        package_switches = _package_switches()
     iter_registry = iter_registry if iter_registry is not None else _iter_registry
     timeout = peer_timeout if peer_timeout is not None else _peer_timeout()
     mounted: set[str] = set()
 
     peers = [
         (import_name, namespace)
-        for _pip, import_name, namespace in iter_registry()
-        if _is_enabled(namespace)
+        for pip_name, import_name, namespace in iter_registry()
+        if _is_enabled(namespace) and package_switches.get(pip_name, True)
     ]
 
     resolved, skipped = _resolve_peers_bounded(peers, timeout)
@@ -367,7 +407,14 @@ def register_all_tools(mcp, *, iter_registry=None, peer_timeout=None) -> None:
     # state, so it stays single-threaded here to avoid concurrent-mutation races.
     for namespace, peer_mcp in resolved:
         try:
-            safe_mount(mcp, peer_mcp, namespace=namespace)
+            safe_mount(
+                mcp,
+                peer_mcp,
+                namespace=namespace,
+                tool_names=single_prefix_names(
+                    peer_mcp, namespace, _RETIRED_PREFIXES.get(namespace, ())
+                ),
+            )
             mounted.add(namespace)
         except Exception as exc:  # noqa: BLE001 — diagnostic, never fatal
             logger.warning("MCP mount failed for %r: %s", namespace, exc)
@@ -375,7 +422,7 @@ def register_all_tools(mcp, *, iter_registry=None, peer_timeout=None) -> None:
     from ._peer_extras import register_peer_extras
     from ._umbrella_tools import register_umbrella_tools
 
-    register_peer_extras(mcp)
+    register_peer_extras(mcp, package_switches)
     register_umbrella_tools(mcp)
 
     if mounted:

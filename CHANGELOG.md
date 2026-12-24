@@ -7,18 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-- Require `scitex-config>=0.4.1`. Since 0.4.0, `import scitex` no longer
-  copies `./.env` or `~/.env` into `os.environ`; `stx.config.read_dotenv()`
-  returns the values without exporting them, and `stx.config.load_dotenv()`
-  takes `keys=[...]` (calling it without `keys` is deprecated). The config
-  API docs now describe both.
-
 ### Fixed
 - Running the tests no longer writes a `.pth` file into the site-packages of the
   environment. That file stayed there afterwards, and every start of Python printed
   an error where `coverage` was not installed. Child processes are now measured by
   coverage's own setting in `pyproject.toml`.
+
+## [2.31.0] - 2026-12-25
+
+`scitex docs`, `scitex skills` and their MCP tools work again with current
+scitex-dev releases: 2.30.15 imports modules that scitex-dev 0.73 removed.
+
+### Changed
+- `scitex.app` and `scitex.ui` come from scitex-sdk (`scitex_sdk.app`,
+  `scitex_sdk.ui`); scitex-app and scitex-ui are retired and no longer installed.
+  The names, `scitex app` and `scitex ui` stay the same. Both packages registered
+  the skill name `scitex-app`, which stopped `scitex skills list`.
+- **Breaking (MCP):** each figure tool has one name. `plt_stx_*` was a third name of
+  FigRecipe's `fr_*` tools: `plt_stx_line` is `figrecipe_fr_line`, `plt_stx_heatmap` is
+  `figrecipe_fr_heatmap`, and so on for all 14. The second set, `plt_*`, goes with the
+  scitex-dev release that no longer mounts `scitex-plt`, another name of `figrecipe`:
+  `plt_plt_bar` (or `plt_bar`) is `figrecipe_plt_bar`, `plt_fr_line` is
+  `figrecipe_fr_line`. To switch the figure tools off, set `SCITEX_MCP_USE_FIGRECIPE=0`.
+- Require `scitex-config>=0.4.1`. Since 0.4.0, `import scitex` no longer
+  copies `./.env` or `~/.env` into `os.environ`; `stx.config.read_dotenv()`
+  returns the values without exporting them, and `stx.config.load_dotenv()`
+  takes `keys=[...]` (calling it without `keys` is deprecated). The config
+  API docs now describe both.
+- **MCP tool names carry the package name once** (#392). 310 of 799 tools had it
+  twice: `clew_clew_status` is now `clew_status`, `plt_plt_bar` is `plt_bar`.
+  The hub tools are no longer mounted a second time as `cloud_*`; use `hub_*`.
+  Update allow-lists and prompts that name the old tools.
+
+### Fixed
+- `scitex docs` works in a plain `pip install scitex`. Without the optional
+  scitex-hub it stopped with an install hint for `scitex.module`.
+- `scitex docs` lists and searches the packages it can read and names the ones it
+  skips, instead of stopping at the first package that needs an optional extra.
+- `scitex serve` honours the `mcp_enabled` switch of each package in the
+  scitex-dev configuration (#388). A package that is switched off is not
+  imported.
 - `scitex mcp list-tools --json` works again. It imported a module that
   scitex-dev removed (#386).
 - `scitex scholar gui` and `scitex scholar fetch --from-bibtex X --dry-run`

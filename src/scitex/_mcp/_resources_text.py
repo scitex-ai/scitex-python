@@ -260,7 +260,7 @@ FIGRECIPE_INTEGRATION = """\
 
 stx.plt records matplotlib calls to YAML recipes for reproducibility.
 
-## MCP Declarative Spec (via plt_plot tool) — prefer CSV column input
+## MCP Declarative Spec (via figrecipe_plt_plot tool) — prefer CSV column input
 ```yaml
 plots:
   - type: scatter
