@@ -34,7 +34,6 @@ import click
 
 from ._crossref_scitex import crossref_scitex
 from ._fetch import fetch
-from ._gui import gui
 from ._jobs import jobs
 from ._library import config, library
 from ._openalex_scitex import openalex_scitex
@@ -272,10 +271,32 @@ def list_python_apis(ctx, verbose, max_depth, as_json):
 scholar.add_command(crossref_scitex)
 scholar.add_command(openalex_scitex)
 scholar.add_command(fetch)
-scholar.add_command(gui)
 scholar.add_command(library)
 scholar.add_command(config)
 scholar.add_command(jobs)
+
+
+def _mount_peer_commands() -> None:
+    """Add scitex-scholar's own commands (gui, bibtex, paper, pdf, search, ...).
+
+    They come from the CLI that package ships, so they cannot name modules it
+    does not have (#440). A command defined above keeps precedence.
+    """
+    try:
+        from scitex_scholar._cli_main import cli as peer
+    except ImportError as exc:
+        click.secho(
+            f"scitex-scholar's own commands are unavailable ({exc}); "
+            "pip install 'scitex[scholar]'",
+            fg="yellow",
+            err=True,
+        )
+        return
+    for name, command in peer.commands.items():
+        scholar.commands.setdefault(name, command)
+
+
+_mount_peer_commands()
 
 __all__ = ["scholar"]
 

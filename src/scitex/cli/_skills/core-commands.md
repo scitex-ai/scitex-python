@@ -18,7 +18,7 @@ scitex <subcommand> --help
 ```bash
 scitex audio        # TTS / speech synthesis
 scitex audit-security  # Security scanning
-scitex cloud        # Cloud sync and project management
+scitex hub          # SciTeX Cloud / Hub CLI (needs scitex[cloud])
 scitex container    # Container management
 scitex dataset      # Dataset fetching and search
 scitex dev          # Development utilities

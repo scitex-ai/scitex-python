@@ -10,6 +10,8 @@ from typing import List, Optional
 
 import click
 
+_LEGACY_SUFFIXES = (".figz", ".pltz", ".statsz")
+
 
 @click.group("bundle", invoke_without_command=True)
 @click.option(
@@ -85,71 +87,52 @@ def convert_file(
       scitex bundle convert stats.statsz --dry-run
     """
     del yes  # an existing output is protected by --overwrite, not a prompt
+
+    def _convert():
+        input_file = Path(input_path)
+        output_file = Path(output) if output else input_file.with_suffix(".stx")
+        if input_file.suffix == ".stx":
+            return {"action": "already_stx", "input": str(input_file)}
+        if input_file.suffix not in _LEGACY_SUFFIXES:
+            raise ValueError(
+                f"Unsupported format: {input_file.suffix}. "
+                f"Supported: {', '.join(_LEGACY_SUFFIXES)}"
+            )
+        if output_file.exists() and input_file.samefile(output_file):
+            raise ValueError("Input and output are the same file.")
+        if output_file.exists() and not overwrite:
+            raise FileExistsError(
+                f"Output file exists: {output_file}. Use --overwrite to replace."
+            )
+        if dry_run:
+            return {
+                "action": "dry_run",
+                "input": str(input_file),
+                "output": str(output_file),
+            }
+        _convert_bundle(input_file, output_file)
+        return {"converted": str(input_file), "output": str(output_file)}
+
+    # One path for text and JSON: the checks above guard both.
     if as_json:
         from scitex_dev import wrap_as_cli
-
-        def _convert():
-            input_file = Path(input_path)
-            if output:
-                output_file = Path(output)
-            else:
-                output_file = input_file.with_suffix(".stx")
-            if dry_run:
-                return {
-                    "action": "dry_run",
-                    "input": str(input_file),
-                    "output": str(output_file),
-                }
-            _convert_bundle(input_file, output_file)
-            return {"converted": str(input_file), "output": str(output_file)}
 
         wrap_as_cli(_convert, as_json=True)
         return
 
-    input_file = Path(input_path)
-
-    # Determine output path
-    if output:
-        output_file = Path(output)
-    else:
-        output_file = input_file.with_suffix(".stx")
-
-    # Check if already .stx
-    if input_file.suffix == ".stx":
-        click.secho(f"File is already in .stx format: {input_file}", fg="yellow")
-        return
-
-    # Validate input format
-    valid_extensions = (".figz", ".pltz", ".statsz")
-    if input_file.suffix not in valid_extensions:
-        click.secho(
-            f"Unsupported format: {input_file.suffix}. "
-            f"Supported: {', '.join(valid_extensions)}",
-            fg="red",
-            err=True,
-        )
-        sys.exit(1)
-
-    # Check output exists
-    if output_file.exists() and not overwrite:
-        click.secho(
-            f"Output file exists: {output_file}. Use --overwrite to replace.",
-            fg="red",
-            err=True,
-        )
-        sys.exit(1)
-
-    if dry_run:
-        click.echo(f"Would convert: {input_file} -> {output_file}")
-        return
-
-    # Perform conversion
     try:
-        _convert_bundle(input_file, output_file)
-        click.secho(f"Converted: {input_file} -> {output_file}", fg="green")
+        result = _convert()
     except Exception as e:
-        click.secho(f"Error converting {input_file}: {e}", fg="red", err=True)
+        click.secho(f"Error converting {input_path}: {e}", fg="red", err=True)
         sys.exit(1)
+    if result.get("action") == "already_stx":
+        click.secho(f"File is already in .stx format: {result['input']}", fg="yellow")
+    elif result.get("action") == "dry_run":
+        click.echo(f"Would convert: {result['input']} -> {result['output']}")
+    else:
+        click.secho(
+            f"Converted: {result['converted']} -> {result['output']}", fg="green"
+        )
 
 
 @convert.command("batch")
@@ -315,29 +298,20 @@ def validate_bundles(paths: tuple, verbose: bool):
     Checks:
       - Valid ZIP structure
       - spec.json present and valid
-      - Schema version
-      - Depth limits
-      - Circular references
+      - Required schema metadata
+      - Type-specific figure, plot and statistics fields
 
     \b
     Examples:
       scitex bundle validate output.stx
       scitex bundle validate ./figures/*.stx --verbose
     """
-    # Use Bundle for validation
     try:
-        from scitex.io.bundle import Bundle as ZipBundle
-
-        def validate_stx_bundle(path):
-            try:
-                bundle = ZipBundle(path)
-                return bundle.validate(level="strict")
-            except Exception as e:
-                return {"valid": False, "errors": [str(e)]}
-
-    except ImportError:
-        click.echo("Error: scitex.io.bundle not available", err=True)
-        return
+        from scitex_io.bundle import ZipBundle, validate_spec
+    except ImportError as error:
+        raise click.ClickException(
+            f"scitex-io bundle support is not available: {error}"
+        ) from error
 
     valid = 0
     invalid = 0
@@ -348,8 +322,10 @@ def validate_bundles(paths: tuple, verbose: bool):
         try:
             with ZipBundle(path, mode="r") as zb:
                 spec = zb.read_json("spec.json")
+            if not isinstance(spec, dict):
+                raise ValueError("spec.json must contain a JSON object")
+            validate_spec(spec, spec.get("type", "unknown"), strict=True)
 
-            # Check schema
             schema = spec.get("schema", {})
             schema_name = schema.get("name", "unknown")
             schema_version = schema.get("version", "unknown")
@@ -363,9 +339,6 @@ def validate_bundles(paths: tuple, verbose: bool):
                 click.echo(f"  ID: {bundle_id}")
                 constraints = spec.get("constraints", {})
                 click.echo(f"  Constraints: {constraints}")
-
-            # Validate structure
-            validate_stx_bundle(spec)
 
             click.secho(f"VALID: {path}", fg="green")
             valid += 1
@@ -402,10 +375,11 @@ def bundle_info(path: str):
       scitex bundle info figure.stx
     """
     try:
-        from scitex.io.bundle import Bundle as ZipBundle
-    except ImportError:
-        click.echo("Error: scitex.io.bundle not available", err=True)
-        return
+        from scitex_io.bundle import ZipBundle
+    except ImportError as error:
+        raise click.ClickException(
+            f"scitex-io bundle support is not available: {error}"
+        ) from error
 
     bundle_path = Path(path)
 

@@ -102,16 +102,16 @@ def fetch(
 
     if dry_run:
         if bibtex_file:
-            from scitex.scholar.bibtex import parse_bibtex_file
+            from scitex.io import load
 
-            entries = parse_bibtex_file(bibtex_file)
+            entries = load(bibtex_file)
             plan = {
                 "action": "dry_run",
                 "source": "bibtex",
                 "bibtex_file": str(bibtex_file),
                 "paper_count": len(entries),
                 "papers": [
-                    {"key": e.get("ID", "?"), "title": e.get("title", "?")}
+                    {"key": e["key"], "title": e["fields"].get("title", "?")}
                     for e in entries[:20]
                 ],
                 "project": project,

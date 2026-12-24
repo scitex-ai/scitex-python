@@ -10,7 +10,12 @@ This module provides a unified interface that works with both versions.
 
 import asyncio
 
-__all__ = ["get_tools_sync", "safe_mount", "mounted_namespaces"]
+__all__ = [
+    "get_tools_sync",
+    "mounted_namespaces",
+    "safe_mount",
+    "single_prefix_names",
+]
 
 
 def mounted_namespaces(mcp_server) -> set:
@@ -87,7 +92,27 @@ def get_tools_sync(mcp_server, include_mounted: bool = True) -> dict:
     return asyncio.run(_gather())
 
 
-def safe_mount(mcp, sub_server, namespace=None, prefix=None):
+def single_prefix_names(sub_server, namespace: str, retired: tuple = ()) -> dict:
+    """``{tool: shorter name}`` for tools that already carry the package's name.
+
+    Mounting ``clew_status`` under ``clew`` gave ``clew_clew_status``. The
+    leading package name is dropped here, because the mount adds it again.
+    ``retired`` lists former names of the package that are dropped as well. A
+    tool keeps its name where the shorter one is already taken.
+    """
+    prefixes = tuple(f"{p}_" for p in (namespace, *retired))
+    names = set(get_tools_sync(sub_server))
+    renames: dict = {}
+    for name in sorted(names):
+        short = name
+        while hit := next((p for p in prefixes if short.startswith(p)), None):
+            short = short[len(hit) :]
+        if short and short != name and short not in names | set(renames.values()):
+            renames[name] = short
+    return renames
+
+
+def safe_mount(mcp, sub_server, namespace=None, prefix=None, *, tool_names=None):
     """Mount a sub-server with namespace/prefix compatibility.
 
     FastMCP 2.x uses `prefix` parameter.
@@ -99,17 +124,23 @@ def safe_mount(mcp, sub_server, namespace=None, prefix=None):
         sub_server: FastMCP sub-server to mount.
         namespace: Namespace/prefix string (e.g., "stats").
         prefix: Alias for namespace (legacy).
+        tool_names: ``{tool: new name}``, applied before the namespace is added.
     """
     name = namespace or prefix
     import inspect
 
-    sig = inspect.signature(mcp.mount)
-    params = sig.parameters
+    params = inspect.signature(mcp.mount).parameters
+    options = {}
+    if tool_names and "tool_names" in params:
+        options["tool_names"] = dict(tool_names)
 
     if "namespace" in params:
-        mcp.mount(sub_server, namespace=name)
+        mcp.mount(sub_server, namespace=name, **options)
     elif "prefix" in params:
-        mcp.mount(sub_server, prefix=name)
+        # FastMCP 2.x takes the final public names here.
+        if options:
+            options["tool_names"] = {k: f"{name}_{v}" for k, v in tool_names.items()}
+        mcp.mount(sub_server, prefix=name, **options)
     else:
         # Fallback: try positional
         mcp.mount(sub_server, name)

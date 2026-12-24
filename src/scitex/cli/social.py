@@ -17,10 +17,9 @@ import click
 
 def _run_socialia(*args, json_output: bool = False) -> int:
     """Run socialia CLI command."""
-    cmd = [sys.executable, "-m", "socialia"]
+    cmd = [sys.executable, "-m", "socialia", *args]
     if json_output:
-        cmd.append("--json")
-    cmd.extend(args)
+        cmd.append("--json")  # socialia reads it on the subcommand only
 
     result = subprocess.run(cmd)
     return result.returncode
@@ -64,7 +63,7 @@ def social(ctx, help_recursive, as_json):
       scitex social post twitter "Hello from SciTeX!"
       scitex social post linkedin "Research update"
       scitex social status
-      scitex social show-analytics twitter
+      scitex social analytics show-pageviews
 
     \b
     Environment Variables (SCITEX_SOCIAL_ prefix):
@@ -151,7 +150,7 @@ def post(platform, text, file, reply_to, quote, subreddit, title, dry_run, as_js
     "--yes",
     "-y",
     is_flag=True,
-    help="Skip confirmation (delete never prompts; accepted for scripts).",
+    help="Confirm the deletion; without it nothing is deleted.",
 )
 def delete(platform, post_id, dry_run, as_json, yes):
     """
@@ -159,15 +158,17 @@ def delete(platform, post_id, dry_run, as_json, yes):
 
     \b
     Examples:
-      scitex social delete twitter 1234567890
-      scitex social delete reddit abc123
+      scitex social delete twitter 1234567890 --yes
+      scitex social delete reddit abc123 --yes
       scitex social delete twitter 1234567890 --dry-run
     """
-    del yes  # socialia deletes without prompting; preview with --dry-run
     if dry_run:
         click.echo(f"[dry-run] Would delete post {post_id} from {platform}")
         sys.exit(0)
-    sys.exit(_run_socialia("delete", platform, post_id, json_output=as_json))
+    args = ["delete-post", platform, post_id]
+    if yes:
+        args.append("--yes")  # socialia refuses (exit 2) without it
+    sys.exit(_run_socialia(*args, json_output=as_json))
 
 
 @social.command()
@@ -249,27 +250,67 @@ def me(platform, as_json):
     sys.exit(_run_socialia("me", platform, json_output=as_json))
 
 
-@social.command("show-analytics")
-@click.argument("platform", type=click.Choice(["twitter", "youtube", "ga"]))
-@click.option("--days", "-d", type=int, default=7, help="Number of days to analyze")
-@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
-def analytics(platform, days, as_json):
+@social.group(invoke_without_command=True)
+@click.pass_context
+def analytics(ctx):
     """
-    Get analytics for a platform
-
-    \b
-    Platforms:
-      twitter  - Tweet engagement metrics
-      youtube  - Channel and video statistics
-      ga       - Google Analytics reports
+    Read Google Analytics reports
 
     \b
     Examples:
-      scitex social show-analytics twitter
-      scitex social show-analytics youtube --days 30
-      scitex social show-analytics ga --json
+      scitex social analytics show-realtime
+      scitex social analytics show-pageviews --start 30daysAgo --path /blog
+      scitex social analytics show-sources --json
     """
-    args = ["analytics", platform, "--days", str(days)]
+    if ctx.invoked_subcommand is None:
+        click.echo(ctx.get_help())
+
+
+@analytics.command("show-realtime")
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
+def analytics_realtime(as_json):
+    """
+    Show the users active right now
+
+    \b
+    Example:
+      scitex social analytics show-realtime
+    """
+    sys.exit(_run_socialia("analytics", "show-realtime", json_output=as_json))
+
+
+@analytics.command("show-pageviews")
+@click.option("--start", default="7daysAgo", help="Start date (default: 7daysAgo)")
+@click.option("--end", default="today", help="End date (default: today)")
+@click.option("--path", default=None, help="Only this page path")
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
+def analytics_pageviews(start, end, path, as_json):
+    """
+    Show page views
+
+    \b
+    Example:
+      scitex social analytics show-pageviews --start 30daysAgo --path /blog
+    """
+    args = ["analytics", "show-pageviews", "--start", start, "--end", end]
+    if path is not None:
+        args.extend(["--path", path])
+    sys.exit(_run_socialia(*args, json_output=as_json))
+
+
+@analytics.command("show-sources")
+@click.option("--start", default="7daysAgo", help="Start date (default: 7daysAgo)")
+@click.option("--end", default="today", help="End date (default: today)")
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
+def analytics_sources(start, end, as_json):
+    """
+    Show where the traffic comes from
+
+    \b
+    Example:
+      scitex social analytics show-sources --start 30daysAgo
+    """
+    args = ["analytics", "show-sources", "--start", start, "--end", end]
     sys.exit(_run_socialia(*args, json_output=as_json))
 
 
@@ -406,7 +447,7 @@ def installation(as_json):
 # Renamed to the noun/verb convention; old names stay as hidden aliases.
 from ._deprecation import alias_renamed  # noqa: E402
 
-alias_renamed(social, {"me": "show-profile", "analytics": "show-analytics"})
+alias_renamed(social, {"me": "show-profile"})
 alias_renamed(mcp, {"installation": "show-installation"})
 
 

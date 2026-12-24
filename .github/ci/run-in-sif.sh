@@ -56,7 +56,7 @@ owned_birth() {
 }
 
 cleanup_owned_tmp() {
-    local result=$? cleanup_result=0 current_id='' attempt=0 reason=''
+    local result=$? cleanup_result=0 current_id='' attempt=0 reason='' signal=''
     trap - EXIT INT TERM
     unset MINTED
     # Reaping the body alone is insufficient when a descendant remains.
@@ -65,6 +65,19 @@ cleanup_owned_tmp() {
         for attempt in {1..40}; do
             kill -0 -- "-$OWNED_CHILD_GROUP" 2>/dev/null || break
             sleep 0.05
+        done
+        # A descendant that outlives a finished body (slow exit on a loaded
+        # host, #439) is named, then stopped. While any member lives, the
+        # kernel cannot give this group id to an unrelated process.
+        for signal in TERM KILL; do
+            kill -0 -- "-$OWNED_CHILD_GROUP" 2>/dev/null || break
+            echo "::warning::processes left after the body finished; sending $signal" >&2
+            ps -o pid=,etime=,args= -g "$OWNED_CHILD_GROUP" 2>/dev/null | cut -c1-200 >&2 || true
+            kill -s "$signal" -- "-$OWNED_CHILD_GROUP" 2>/dev/null || true
+            for attempt in {1..200}; do
+                kill -0 -- "-$OWNED_CHILD_GROUP" 2>/dev/null || break
+                sleep 0.05
+            done
         done
         if kill -0 -- "-$OWNED_CHILD_GROUP" 2>/dev/null; then
             echo "::error::owned child group remains; temporary cleanup refused" >&2

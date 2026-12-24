@@ -23,11 +23,12 @@ production import-failure path. The phantom case is constructed against
 attribute names don't exist.
 """
 
+import inspect
 import sys
 
 import pytest
 
-from scitex.re_export import _LazyModule
+from scitex.re_export import _CallableModuleWrapper, _LazyModule
 
 
 def _capture_access_error(proxy, attr: str) -> str:
@@ -293,3 +294,28 @@ def test_installed_leaf_resolves_through_umbrella(installed_leaf):
     via_umbrella = importlib.import_module(f"scitex.{short}")
     # Assert
     assert via_umbrella.__file__ == standalone.__file__
+
+
+# A callable proxy (scitex.module, scitex.session) whose optional package is missing:
+# `scitex docs` inspects every public name, so Python's own questions must not raise.
+@pytest.fixture
+def missing_peer_wrapper():
+    return _CallableModuleWrapper(
+        "module", main_decorator_name="module", external="scitex_no_such_peer_pkg.module"
+    )
+
+
+def test_signature_of_callable_wrapper_with_missing_peer(missing_peer_wrapper):
+    # Arrange
+    # Act
+    parameters = list(inspect.signature(missing_peer_wrapper).parameters)
+    # Assert
+    assert parameters == ["args", "kwargs"]
+
+
+def test_missing_peer_still_gives_the_install_hint(missing_peer_wrapper):
+    # Arrange
+    # Act
+    message = _capture_access_error(missing_peer_wrapper, "anything")
+    # Assert
+    assert "pip install 'scitex[module]'" in message

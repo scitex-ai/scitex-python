@@ -154,7 +154,7 @@ introspect = _LazyModule(
 sh = _LazyModule("sh", external="scitex_sh")  # Shell command execution
 os = _LazyModule("os", external="scitex_os")  # OS utilities (file operations)
 cv = _LazyModule("cv", external="scitex_cv")  # Computer vision utilities
-ui = _LazyModule("ui", external="scitex_ui")  # User interface utilities
+ui = _LazyModule("ui", external="scitex_sdk.ui")  # User interface utilities
 notification = _LazyModule(
     "notification", external="scitex_notification"
 )  # Multi-backend notifications (scitex-notification)
@@ -188,7 +188,7 @@ notebook = _LazyModule(
     "notebook", external="scitex_notebook"
 )  # Jupyter notebook verification & compilation
 app = _LazyModule(
-    "app", external="scitex_app"
+    "app", external="scitex_sdk.app"
 )  # App SDK — unified file storage for local + cloud
 usage = _CallableModuleWrapper("usage", main_decorator_name="show")
 usage._setup_persistence("scitex", "usage")
@@ -227,11 +227,11 @@ def __getattr__(name):
         return INJECTED
     if name == "show_install_guide":
         warnings.warn(
-            "scitex.show_install_guide() is deprecated, use scitex.dev.show_install_guide() instead",
+            "scitex.show_install_guide() is deprecated, use scitex.helpers.show_install_guide() instead",
             DeprecationWarning,
             stacklevel=2,
         )
-        from .dev import show_install_guide
+        from .helpers import show_install_guide
 
         return show_install_guide
     if name == "Diagram":
