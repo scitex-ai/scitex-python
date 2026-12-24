@@ -126,11 +126,37 @@ stx.io.save(fig, "plot.png")  # saves plot.png + plot.csv
         click.echo(tldr_text)
 
 
+def _readable_docs(packages, read):
+    """``{package: docs}`` of the installed packages that can be read, and the others.
+
+    A package may need an optional dependency to be inspected (scitex_sdk.app: Django)
+    and then raises ImportError, which ends ``get_docs()`` for all packages in
+    scitex-dev up to 0.74.0. One such package must not hide the docs of the others.
+    """
+    docs, skipped = {}, {}
+    for package in packages:
+        try:
+            docs[package] = read(package)
+        except LookupError:  # not installed
+            continue
+        except ImportError as error:
+            skipped[package] = str(error)
+    return docs, skipped
+
+
+def _overview():
+    """The docs of every installed package; names the skipped ones on stderr."""
+    from scitex_dev import get_all_packages, get_docs
+
+    docs, skipped = _readable_docs(get_all_packages(), lambda p: get_docs(package=p))
+    for package, reason in sorted(skipped.items()):
+        click.secho(f"skipped {package}: {reason}", fg="yellow", err=True)
+    return docs
+
+
 def _show_list(as_json):
     """List all doc pages across packages."""
-    from scitex_dev import get_docs
-
-    overview = get_docs()
+    overview = _overview()
     pages = []
     if isinstance(overview, dict):
         for pkg_name, info in sorted(overview.items()):
@@ -153,7 +179,7 @@ def _show_page(page, fmt, as_json):
     from scitex_dev import get_docs
 
     # Try to find the page in any package
-    overview = get_docs()
+    overview = _overview()
     if isinstance(overview, dict):
         for pkg_name in overview:
             try:
@@ -199,7 +225,8 @@ def docs_search(query, package, max_results, as_json):
     try:
         from scitex_dev import search_docs
 
-        results = search_docs(query=query, package=package, max_results=max_results)
+        where = {"package": package} if package else {"packages": list(_overview())}
+        results = search_docs(query=query, max_results=max_results, **where)
 
         if as_json:
             from scitex_dev import Result

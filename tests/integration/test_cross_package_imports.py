@@ -204,7 +204,7 @@ CROSS_PACKAGE_IMPORTS = [
     "scitex_stats.auto",
     "scitex_stats.descriptive",
     "scitex_tunnel",
-    "scitex_ui._mcp.inspect",
+    "scitex_sdk.ui._mcp.inspect",
     "scitex_writer",
     "scitex_writer._cli",
     "scitex_writer._dataclasses",
