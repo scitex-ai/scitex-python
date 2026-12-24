@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.31.0] - 2026-12-25
+
+`scitex docs`, `scitex skills` and their MCP tools work again with current
+scitex-dev releases: 2.30.15 imports modules that scitex-dev 0.73 removed.
+
 ### Changed
 - **Breaking (MCP):** each figure tool has one name. `plt_stx_*` was a third name of
   FigRecipe's `fr_*` tools: `plt_stx_line` is `figrecipe_fr_line`, `plt_stx_heatmap` is
