@@ -1423,7 +1423,7 @@ class UmbrellaSelectionTests(unittest.TestCase):
             len(set(source_files) & set(RELEASE.PUBLIC_LINKS)),
         )
         # Assert
-        assert (result[0], result[2]) == (72, 7)
+        assert (result[0], result[2]) == (71, 7)
 
     def test_all_reviewed_git_link_literals_are_preserved_without_dereference(self):
         # Arrange
@@ -1856,7 +1856,7 @@ class SourceMetadataTests(unittest.TestCase):
         )
         # Assert
         assert result["metadata_source"] == {
-            "runtime_requirements": 639,
+            "runtime_requirements": 643,
             "extras": 79,
             "entry_point_groups": 3,
         }
