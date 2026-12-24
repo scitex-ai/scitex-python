@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   API docs now describe both.
 
 ### Fixed
+- `scitex serve`: a package that is only slow to load no longer loses its MCP
+  tools for the whole session. One that overruns its time budget
+  (`SCITEX_MCP_PEER_TIMEOUT`) is looked at once more after all others, for at
+  most 1 s.
 - The CLI audit no longer depends on the CI runner's home directory. `email`
   (`scitex notification email`) is now declared in the repository's own
   `.scitex/dev/cli-audit-dict.yaml`. The audit's §1d check had passed or

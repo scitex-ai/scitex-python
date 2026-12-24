@@ -8,3 +8,10 @@
 nouns:
   # `scitex notification email <verb>` — the e-mail channel group.
   - email
+  # `scitex cv <verb>` — computer vision (scitex-cv).
+  - cv
+
+transitive_verbs:
+  # `scitex audio diarize-audio` — "diarize" is the usual term for splitting a
+  # recording by speaker.
+  - diarize-audio
