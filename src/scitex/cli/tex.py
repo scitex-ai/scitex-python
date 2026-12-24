@@ -116,53 +116,52 @@ def compile(tex_file, output, engine, clean, timeout, verbose, dry_run, yes):
         if clean:
             click.echo("[dry-run] Would then remove auxiliary files")
         return
+    path = Path(tex_file)
+    pdf = Path(output) if output else path.with_suffix(".pdf")
     try:
-        from scitex.tex import compile_tex
-
-        path = Path(tex_file)
         click.echo(f"Compiling: {path.name}")
-
-        result = compile_tex(
-            tex_path=path,
-            output_path=output,
-            engine=engine,
-            timeout=timeout,
-        )
-
-        if result.success:
-            click.secho("Compilation successful!", fg="green")
-            click.echo(f"PDF: {result.output_pdf}")
-
-            if clean:
-                # Clean auxiliary files
-                aux_extensions = [
-                    ".aux",
-                    ".log",
-                    ".out",
-                    ".toc",
-                    ".bbl",
-                    ".blg",
-                    ".fls",
-                    ".fdb_latexmk",
-                ]
-                for ext in aux_extensions:
-                    aux_file = path.with_suffix(ext)
-                    if aux_file.exists():
-                        aux_file.unlink()
-                click.echo("Auxiliary files cleaned")
-        else:
-            click.secho(
-                f"Compilation failed (exit code {result.exit_code})", fg="red", err=True
-            )
-            if result.errors and verbose:
-                click.echo("\nErrors:")
-                for error in result.errors[:10]:
-                    click.echo(f"  {error}")
-            sys.exit(result.exit_code)
-
+        result = _compile_pdf(path, pdf, engine=engine, clean=clean, timeout=timeout)
     except Exception as e:
         click.secho(f"Error: {e}", fg="red", err=True)
         sys.exit(1)
+
+    if not result.success:
+        _report_failure(result, verbose)
+    click.secho("Compilation successful!", fg="green")
+    click.echo(f"PDF: {pdf}")
+    if clean:
+        click.echo("Auxiliary files cleaned")
+
+
+def _compile_pdf(path: Path, pdf: Path, *, engine="pdflatex", clean=True, timeout=300):
+    """Compile ``path`` and put the PDF at ``pdf``. Returns scitex-tex's result."""
+    import shutil
+    import tempfile
+
+    from scitex.tex import compile_tex
+
+    options = dict(compiler=engine, clean=clean, timeout=timeout)
+    if pdf.name == f"{path.stem}.pdf":
+        return compile_tex(tex_path=path, output_dir=pdf.parent, **options)
+    # LaTeX names its PDF after the source. Under another name it is built in a
+    # temp folder, so a PDF that already has the source's name is not replaced.
+    with tempfile.TemporaryDirectory(prefix="scitex-tex-") as tmp:
+        result = compile_tex(tex_path=path, output_dir=tmp, **options)
+        if result.success:
+            pdf.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(result.pdf_path, pdf)
+    return result
+
+
+def _report_failure(result, verbose=True):
+    """Print why LaTeX failed and exit with its code (never 0)."""
+    click.secho(
+        f"Compilation failed (exit code {result.exit_code})", fg="red", err=True
+    )
+    if verbose:
+        for error in result.errors[:10]:
+            click.echo(f"  {error}", err=True)
+    sys.exit(result.exit_code or 1)
 
 
 @tex.command()
@@ -177,17 +176,39 @@ def preview(tex_file, viewer):
       scitex tex preview paper.tex
       scitex tex preview paper.tex --viewer evince
     """
+    import shutil
+    import subprocess
+    import tempfile
+
+    path = Path(tex_file)
+    command = viewer or next(
+        (v for v in ("xdg-open", "open") if shutil.which(v)), None
+    )
+    if command is None or shutil.which(command) is None:
+        click.secho(
+            f"No PDF viewer found{f': {viewer}' if viewer else ''}; "
+            "name one with --viewer.",
+            fg="red",
+            err=True,
+        )
+        sys.exit(1)
     try:
-        from scitex.tex import preview as tex_preview
-
-        path = Path(tex_file)
         click.echo(f"Previewing: {path.name}")
-
-        tex_preview(path, viewer=viewer)
-
+        # The viewer outlives this command, so the PDF stays in the temp folder.
+        pdf = Path(tempfile.mkdtemp(prefix="scitex-tex-")) / f"{path.stem}.pdf"
+        result = _compile_pdf(path, pdf)
     except Exception as e:
         click.secho(f"Error: {e}", fg="red", err=True)
         sys.exit(1)
+    if not result.success:
+        _report_failure(result)
+    subprocess.Popen(
+        [command, str(pdf)],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    click.echo(f"PDF: {pdf}")
 
 
 @tex.command("convert-to-vector")
@@ -230,23 +251,42 @@ def to_vec(tex_file, fmt, output, dry_run, yes):
     if dry_run:
         click.echo(f"[dry-run] Would convert {path} -> {output_path}")
         return
+    import shutil
+    import subprocess
+    import tempfile
+
+    if fmt != "pdf" and shutil.which("pdftocairo") is None:
+        click.secho(
+            f"{fmt.upper()} output needs pdftocairo (package poppler-utils).",
+            fg="red",
+            err=True,
+        )
+        sys.exit(1)
     try:
-        from scitex.tex import to_vec as convert_to_vec
-
         click.echo(f"Converting: {path.name} -> {fmt.upper()}")
-
-        result = convert_to_vec(path, output_path, format=fmt)
-
-        if result:
-            click.secho("Conversion successful!", fg="green")
-            click.echo(f"Output: {result}")
-        else:
-            click.secho("Conversion failed", fg="red", err=True)
-            sys.exit(1)
-
+        with tempfile.TemporaryDirectory(prefix="scitex-tex-") as tmp:
+            pdf = Path(tmp) / f"{path.stem}.pdf"
+            result = _compile_pdf(path, pdf)
+            if not result.success:
+                _report_failure(result)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            if fmt == "pdf":
+                shutil.copyfile(pdf, output_path)
+            else:
+                subprocess.run(
+                    ["pdftocairo", f"-{fmt}", str(pdf), str(output_path)],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+    except subprocess.CalledProcessError as e:
+        click.secho(f"Conversion failed: {e.stderr.strip()}", fg="red", err=True)
+        sys.exit(1)
     except Exception as e:
         click.secho(f"Error: {e}", fg="red", err=True)
         sys.exit(1)
+    click.secho("Conversion successful!", fg="green")
+    click.echo(f"Output: {output_path}")
 
 
 @tex.command()
