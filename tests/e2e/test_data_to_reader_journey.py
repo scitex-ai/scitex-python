@@ -37,7 +37,9 @@ def _has_tex():
     image = Path.home() / ".scitex" / "writer" / "containers" / "texlive.sif"
     image = Path(os.environ.get("STXW_TEXLIVE_APPTAINER_SIF") or image)
     in_container = image.is_file() and shutil.which("apptainer") is not None
-    return shutil.which("pdflatex") is not None or in_container
+    # Writer asks for latexdiff too; a TeX without it stops before the first page.
+    on_path = all(shutil.which(name) for name in ("pdflatex", "latexdiff"))
+    return on_path or in_container
 
 
 pytestmark = [
