@@ -14,7 +14,7 @@ name = "scitex"
 version = "2.30.15"
 description = "A comprehensive Python library for scientific computing and data analysis"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"  # scitex-io >= 0.7.0 needs it
 license = "AGPL-3.0-only"
 authors = [
     { name = "Yusuke Watanabe", email = "ywatanabe@scitex.ai" }
@@ -33,7 +33,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -391,7 +390,7 @@ etc = [
 
 # Events Module - Event system
 # Use: pip install scitex[events]
-events = []
+events = ["scitex-events>=0.1.8"]
 
 # Gists Module - Code snippet management
 # Use: pip install scitex[gists]
@@ -586,6 +585,7 @@ repro = [
 # Resource Module - Resource monitoring
 # Use: pip install scitex[resource]
 resource = [
+    "scitex-resource>=0.4.4",
     "psutil",
     "matplotlib",
     "pyyaml",
