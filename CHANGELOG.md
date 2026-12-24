@@ -13,8 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   returns the values without exporting them, and `stx.config.load_dotenv()`
   takes `keys=[...]` (calling it without `keys` is deprecated). The config
   API docs now describe both.
+- **MCP tool names carry the package name once** (#392). 310 of 799 tools had it
+  twice: `clew_clew_status` is now `clew_status`, `plt_plt_bar` is `plt_bar`.
+  The hub tools are no longer mounted a second time as `cloud_*`; use `hub_*`.
+  Update allow-lists and prompts that name the old tools.
 
 ### Fixed
+- `scitex serve` honours the `mcp_enabled` switch of each package in the
+  scitex-dev configuration (#388). A package that is switched off is not
+  imported.
 - `scitex mcp list-tools --json` works again. It imported a module that
   scitex-dev removed (#386).
 - `scitex scholar gui` and `scitex scholar fetch --from-bibtex X --dry-run`
