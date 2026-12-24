@@ -144,27 +144,19 @@ class PackageAuditResult:
 # ---------------------------------------------------------------------------
 # Core audit primitives (wrap subprocess so tests can patch them)
 # ---------------------------------------------------------------------------
-def _pip_show(pkg: str) -> Optional[str]:
-    """Return installed version from ``pip show <pkg>`` or None if not found.
+def _installed_version(pkg: str) -> Optional[str]:
+    """Version of ``pkg`` in this interpreter's environment, or None.
 
-    A return of ``None`` means pip does not have the package in the current
-    environment. A non-empty string is the reported ``Version:`` line.
+    Read from the installed metadata, not from ``pip show``: environments made
+    by uv have no pip, and every package then looked missing.
     """
+    from importlib.metadata import PackageNotFoundError
+    from importlib.metadata import version as dist_version
+
     try:
-        proc = subprocess.run(
-            [sys.executable, "-m", "pip", "show", pkg],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-    except (subprocess.SubprocessError, OSError):
+        return dist_version(pkg)
+    except (PackageNotFoundError, ValueError):
         return None
-    if proc.returncode != 0:
-        return None
-    for line in proc.stdout.splitlines():
-        if line.lower().startswith("version:"):
-            return line.split(":", 1)[1].strip()
-    return None
 
 
 def _python_import_ok(import_name: str) -> tuple[bool, Optional[str]]:
@@ -228,7 +220,7 @@ def audit_package(pkg: str, auto_fix: bool = False) -> PackageAuditResult:
     repo_path = _repo_path_for(pkg)
     repo_path_str = str(repo_path) if repo_path.exists() else None
 
-    version = _pip_show(pkg)
+    version = _installed_version(pkg)
     import_ok, import_err = _python_import_ok(import_name)
 
     if version and import_ok:
@@ -261,7 +253,7 @@ def audit_package(pkg: str, auto_fix: bool = False) -> PackageAuditResult:
                 result.status = "ok"
                 result.import_ok = True
                 result.error = None
-                result.version = _pip_show(pkg) or result.version
+                result.version = _installed_version(pkg) or result.version
             else:
                 result.fix_result = "failed"
                 result.error = import_err_after or "import still fails after reinstall"

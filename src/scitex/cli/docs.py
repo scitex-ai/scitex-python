@@ -64,7 +64,7 @@ def docs(ctx, list_pages, page, as_json, tldr, fmt, help_recursive):
 
     # Delegate to scitex_dev docs
     try:
-        from scitex_dev.docs import get_docs
+        from scitex_dev import get_docs
     except ImportError:
         click.secho(
             "scitex-dev package required. pip install scitex-dev",
@@ -128,7 +128,7 @@ stx.io.save(fig, "plot.png")  # saves plot.png + plot.csv
 
 def _show_list(as_json):
     """List all doc pages across packages."""
-    from scitex_dev.docs import get_docs
+    from scitex_dev import get_docs
 
     overview = get_docs()
     pages = []
@@ -150,7 +150,7 @@ def _show_list(as_json):
 
 def _show_page(page, fmt, as_json):
     """Show a specific doc page."""
-    from scitex_dev.docs import get_docs
+    from scitex_dev import get_docs
 
     # Try to find the page in any package
     overview = get_docs()
@@ -197,7 +197,7 @@ def docs_search(query, package, max_results, as_json):
       scitex docs search "neural" --json
     """
     try:
-        from scitex_dev.docs import search_docs
+        from scitex_dev import search_docs
 
         results = search_docs(query=query, package=package, max_results=max_results)
 
@@ -248,7 +248,7 @@ def docs_build(package, fmt, as_json, dry_run, yes):
     """
     del yes  # build writes generated HTML only; nothing to confirm
     if dry_run:
-        from scitex_dev.docs import get_docs
+        from scitex_dev import get_docs
 
         overview = get_docs()
         packages = list(overview.keys()) if isinstance(overview, dict) else []
@@ -267,24 +267,43 @@ def docs_build(package, fmt, as_json, dry_run, yes):
             click.echo(f"[dry-run] Would build {fmt} docs for: {', '.join(packages)}")
         return
 
+    from scitex_dev import Result
+
     try:
-        from scitex_dev.docs import build_docs
+        from scitex_dev import build_docs
 
         results = build_docs(package=package, formats=[fmt])
-
-        if as_json:
-            from scitex_dev import Result
-
-            click.echo(Result(success=True, data=results).to_json())
-        else:
-            for pkg_name, result in results.items():
-                if isinstance(result, dict) and "error" in result:
-                    click.secho(f"  {pkg_name}: {result['error']}", fg="red")
-                else:
-                    click.secho(f"  {pkg_name}: built", fg="green")
     except Exception as e:
-        click.secho(f"Error: {e}", fg="red", err=True)
+        if as_json:
+            click.echo(Result(success=False, error=str(e)).to_json())
+        else:
+            click.secho(f"Error: {e}", fg="red", err=True)
         sys.exit(1)
+
+    failures = {
+        name: errors for name, res in results.items() if (errors := _build_errors(res))
+    }
+    if as_json:
+        error = f"Build failed: {', '.join(failures)}" if failures else None
+        click.echo(Result(success=not failures, data=results, error=error).to_json())
+    else:
+        for name in results:
+            if name in failures:
+                click.secho(f"  {name}: {'; '.join(failures[name])}", fg="red")
+            else:
+                click.secho(f"  {name}: built", fg="green")
+    if failures:
+        sys.exit(1)
+
+
+def _build_errors(result) -> list:
+    """Errors of one package's build: its own, and those nested per format."""
+    if not isinstance(result, dict):
+        return []
+    errors = []
+    for key, value in result.items():
+        errors.extend([str(value)] if key == "error" else _build_errors(value))
+    return errors
 
 
 # EOF

@@ -69,7 +69,13 @@ def _print_help_recursive(ctx):
 
 
 @repro.command("get-id")
-@click.option("--length", "-l", type=int, default=8, help="ID length (default: 8)")
+@click.option(
+    "--length",
+    "-l",
+    type=click.IntRange(min=1),
+    default=8,
+    help="Number of random characters after the timestamp (default: 8)",
+)
 @click.option("--prefix", "-p", default="", help="Prefix to add to ID")
 @click.option("--count", "-n", type=int, default=1, help="Number of IDs to generate")
 @click.option("--json", "as_json", is_flag=True, help="Output as a JSON array")
@@ -87,14 +93,7 @@ def gen_id(length, prefix, count, as_json):
     try:
         from scitex.repro import gen_ID
 
-        ids = []
-        for _ in range(count):
-            id_str = gen_ID()
-            if length != 8:
-                id_str = id_str[:length]
-            if prefix:
-                id_str = f"{prefix}{id_str}"
-            ids.append(id_str)
+        ids = [f"{prefix}{gen_ID(N=length)}" for _ in range(count)]
         if as_json:
             import json
 
@@ -169,28 +168,99 @@ def gen_timestamp(fmt, utc, as_json):
         sys.exit(1)
 
 
+def _feed_checkpoint(digest, obj, torch) -> None:
+    """Feed every tensor's type, shape and full contents into ``digest``.
+
+    ``str(tensor)`` abbreviates large tensors, so two different models could
+    share one hash.
+    """
+    if isinstance(obj, torch.Tensor):
+        data = obj.detach().cpu().contiguous()
+        digest.update(f"tensor {data.dtype} {tuple(data.shape)};".encode())
+        digest.update(data.reshape(-1).view(torch.uint8).numpy().tobytes())
+    elif isinstance(obj, dict):
+        digest.update(f"dict {len(obj)};".encode())
+        for key, value in obj.items():
+            digest.update(f"{key!r}:".encode())
+            _feed_checkpoint(digest, value, torch)
+    elif isinstance(obj, (list, tuple)):
+        digest.update(f"{type(obj).__name__} {len(obj)};".encode())
+        for value in obj:
+            _feed_checkpoint(digest, value, torch)
+    else:
+        digest.update(f"{obj!r};".encode())
+
+
+def _hash_contents(path, algorithm: str):
+    """Hash of the arrays or tensors in ``path``; None for any other file.
+
+    Never unpickles objects: loading such a file could run code from it.
+    """
+    import hashlib
+
+    def array_hash(arr) -> str:
+        if algorithm == "sha256":
+            from scitex.repro import hash_array
+
+            return hash_array(arr)
+        return hashlib.new(algorithm, arr.tobytes()).hexdigest()
+
+    if path.suffix in (".npy", ".npz"):
+        import numpy as np
+
+        loaded = np.load(path, allow_pickle=False)
+        if not isinstance(loaded, np.lib.npyio.NpzFile):
+            return array_hash(loaded)
+        with loaded:
+            joined = "".join(array_hash(loaded[key]) for key in loaded.files)
+        return hashlib.new(algorithm, joined.encode()).hexdigest()
+    if path.suffix in (".pt", ".pth"):
+        try:
+            import torch
+        except ImportError as error:
+            raise ImportError("reading a checkpoint needs PyTorch") from error
+
+        data = torch.load(path, map_location="cpu", weights_only=True)
+        digest = hashlib.new(algorithm)
+        if isinstance(data, torch.Tensor):
+            flat = data.detach().contiguous().reshape(-1)
+            digest.update(flat.view(torch.uint8).numpy().tobytes())
+        else:
+            _feed_checkpoint(digest, data, torch)
+        return digest.hexdigest()
+    return None
+
+
 @repro.command()
-@click.argument("file_path", type=click.Path(exists=True))
+@click.argument("file_path", type=click.Path(exists=True, dir_okay=False))
 @click.option(
     "--algorithm", "-a", default="sha256", help="Hash algorithm (default: sha256)"
 )
 @click.option("--short", "-s", is_flag=True, help="Output short hash (first 8 chars)")
-def hash(file_path, algorithm, short):
+@click.option(
+    "--raw",
+    is_flag=True,
+    help="Hash the file's bytes without reading arrays or checkpoints.",
+)
+def hash(file_path, algorithm, short, raw):
     """
     Hash array or file for reproducibility verification
 
     \b
-    Supported file types:
-      .npy, .npz  - NumPy arrays
-      .pt, .pth   - PyTorch tensors
-      .pkl        - Pickle files
-      *           - Any file (raw bytes hash)
+    What is hashed:
+      .npy, .npz  - the array contents
+      .pt, .pth   - the tensor contents
+      *           - the file's bytes (any file, with --raw)
 
     \b
     Examples:
       scitex repro hash data.npy
       scitex repro hash model.pt --short
       scitex repro hash weights.npz --algorithm md5
+      scitex repro hash objects.npy --raw
+
+    Files with pickled Python objects are refused, because reading them can run
+    code. Use --raw for those.
     """
     try:
         import hashlib
@@ -198,36 +268,17 @@ def hash(file_path, algorithm, short):
 
         path = Path(file_path)
 
-        # Try to load as array first
         hash_val = None
-        try:
-            if path.suffix in (".npy", ".npz"):
-                import numpy as np
+        if not raw:
+            try:
+                hash_val = _hash_contents(path, algorithm)
+            except ImportError as error:
+                click.secho(
+                    f"Note: {error}; hashing the file's bytes instead.",
+                    fg="yellow",
+                    err=True,
+                )
 
-                from scitex.repro import hash_array
-
-                arr = np.load(path, allow_pickle=True)
-                if isinstance(arr, np.lib.npyio.NpzFile):
-                    # For npz, hash all arrays
-                    hashes = []
-                    for key in arr.files:
-                        hashes.append(hash_array(arr[key]))
-                    hash_val = hashlib.sha256("".join(hashes).encode()).hexdigest()
-                else:
-                    hash_val = hash_array(arr)
-            elif path.suffix in (".pt", ".pth"):
-                import torch
-
-                data = torch.load(path, map_location="cpu")
-                if isinstance(data, torch.Tensor):
-                    hash_val = hashlib.sha256(data.numpy().tobytes()).hexdigest()
-                else:
-                    # State dict or other
-                    hash_val = hashlib.sha256(str(data).encode()).hexdigest()
-        except ImportError:
-            pass
-
-        # Fall back to file hash
         if hash_val is None:
             h = hashlib.new(algorithm)
             with open(path, "rb") as f:
@@ -241,7 +292,8 @@ def hash(file_path, algorithm, short):
         click.echo(f"{hash_val}  {path.name}")
 
     except Exception as e:
-        click.secho(f"Error: {e}", fg="red", err=True)
+        hint = "" if raw else " (--raw hashes the file's bytes)"
+        click.secho(f"Error: {e}{hint}", fg="red", err=True)
         sys.exit(1)
 
 

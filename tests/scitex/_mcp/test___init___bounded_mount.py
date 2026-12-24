@@ -65,6 +65,17 @@ from fastmcp import FastMCP  # never reached within the resolve budget
 mcp = FastMCP(name="{name}")
 """
 
+_SLOW_PEER = """
+# Healthy, but slower than the resolve budget (a busy machine).
+import time
+
+time.sleep(1.5)
+
+from fastmcp import FastMCP
+
+mcp = FastMCP(name="{name}")
+"""
+
 _INFINITE_PEER = """
 # Simulates the REAL store-wedge shape: an import that blocks INDEFINITELY on a
 # lock/IO (here an Event that is never set), not a bounded sleep. The bounded
@@ -326,6 +337,46 @@ def test_infinite_peer_does_not_block_fast_peer(resolve_with_infinite_peer):
     resolved = outcome.resolved
     # Assert
     assert "fastns4" in resolved
+
+
+# --------------------------------------------------------------------------- #
+# A healthy peer that overruns its budget while others load is not lost: it is
+# looked at once more at the end.
+# --------------------------------------------------------------------------- #
+
+
+@pytest.fixture(scope="module")
+def resolve_with_slow_peer(tmp_path_factory):
+    root = tmp_path_factory.mktemp("resolve_slow")
+    _write_peer(root, "bmslowpeer", _SLOW_PEER)
+    _write_peer(root, "bmhungpeer2", _HUNG_PEER)
+    sys.path.insert(0, str(root))
+    try:
+        # 1 s each: the slow peer (1.5 s) finishes while the hung one is waited for.
+        peers = [("bmslowpeer", "slowns"), ("bmhungpeer2", "hungns2")]
+        resolved, skipped = umbrella._resolve_peers_bounded(peers, 1.0)
+        yield SimpleNamespace(resolved=dict(resolved), skipped=dict(skipped))
+    finally:
+        sys.path.remove(str(root))
+        _purge_modules("bmslowpeer", "bmhungpeer2")
+
+
+def test_slow_peer_is_resolved_at_the_second_look(resolve_with_slow_peer):
+    # Arrange
+    outcome = resolve_with_slow_peer
+    # Act
+    resolved = outcome.resolved
+    # Assert
+    assert "slowns" in resolved
+
+
+def test_only_the_hung_peer_is_skipped_after_the_second_look(resolve_with_slow_peer):
+    # Arrange
+    outcome = resolve_with_slow_peer
+    # Act
+    skipped = outcome.skipped
+    # Assert
+    assert list(skipped) == ["hungns2"]
 
 
 # --------------------------------------------------------------------------- #

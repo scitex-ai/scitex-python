@@ -4,7 +4,7 @@ Installation
 Requirements
 ------------
 
-- **Python 3.10+**
+- **Python 3.11+**
 - ``uv`` (strongly recommended) — install with ``pip install uv`` or
   ``curl -LsSf https://astral.sh/uv/install.sh | sh``
 - ``pip`` 21+ also works, but expect 30–90 min for ``scitex[all]``

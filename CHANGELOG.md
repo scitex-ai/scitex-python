@@ -19,6 +19,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   environment. That file stayed there afterwards, and every start of Python printed
   an error where `coverage` was not installed. Child processes are now measured by
   coverage's own setting in `pyproject.toml`.
+- `scitex mcp list-tools --json` works again. It imported a module that
+  scitex-dev removed (#386).
+- `scitex scholar gui` and `scitex scholar fetch --from-bibtex X --dry-run`
+  imported modules that no scitex-scholar release ships (#440). `gui`,
+  `bibtex`, `paper`, `pdf`, `auth` and `search` are now the commands
+  scitex-scholar itself ships.
+- `scitex completion install` writes a completion file where the shell already
+  looks and never edits `~/.bashrc` or other rc files (#443).
+- `scitex --help` and the bundled skills no longer name `scitex cloud`, which
+  does not exist; the command is `scitex hub`.
+- `scitex api list` names the scitex-sdk version it really needs (0.4.1).
+- `scitex bundle convert --json` replaced an existing output, and rewrote a
+  `.stx` input, without `--overwrite`. Text and JSON output now share the same
+  checks.
+- `scitex repro hash` never unpickles objects, so hashing a file cannot run
+  code from it; `--raw` hashes the bytes of such files. Checkpoints are hashed
+  by their full tensor contents (large tensors were abbreviated, so different
+  models could share a hash): hashes of `.pt` dictionaries change.
+  `--algorithm` now also applies to arrays and checkpoints.
+- The package declares Python 3.11 as its minimum. It could not be installed on
+  3.10, because scitex-io needs 3.11.
+- `scitex[events]` and `scitex[resource]` install scitex-events and
+  scitex-resource, which `scitex event` and `scitex resource` run.
+- `scitex repro get-id --length N` cut off the random part, so several IDs were
+  identical. N is now the number of random characters.
+- `scitex docs` (list, page, search, build) and the MCP tools `docs_list`,
+  `docs_get`, `docs_build`, the ecosystem search and the skills tools imported
+  modules that scitex-dev no longer ships, and failed (found in #441). A test
+  now checks every import from scitex-dev.
+- `scitex.show_install_guide()` works again.
+- `scitex docs build` reported success when Sphinx had failed.
+- `scitex pkg audit` called every package missing in environments without pip.
+- `scitex bundle validate` and `bundle info` failed on every bundle.
+- `scitex social delete --yes` never deleted, `--json` had no effect, and
+  `show-analytics` could not work. Analytics are now `scitex social analytics
+  show-realtime`, `show-pageviews` and `show-sources`.
+- `scitex tex compile`, `preview` and `convert-to-vector` always failed.
+- `scitex tex check` found no source file outside the current folder.
+- CI: a process left over after a green test suite is named and stopped. Before,
+  the run failed after 2 s and its scratch of about 12 GB stayed on the host
+  (#439).
+- `scitex serve`: a package that is only slow to load no longer loses its MCP
+  tools for the whole session. One that overruns its time budget
+  (`SCITEX_MCP_PEER_TIMEOUT`) is looked at once more after all others, for at
+  most 1 s.
 - The CLI audit no longer depends on the CI runner's home directory. `email`
   (`scitex notification email`) is now declared in the repository's own
   `.scitex/dev/cli-audit-dict.yaml`. The audit's §1d check had passed or
