@@ -32,8 +32,9 @@
 #                         (e.g. ~/.env-3.11/bin/apptainer). Honoured when it
 #                         points at an executable; otherwise apptainer is taken
 #                         from PATH.
-#   SCITEX_CI_SIF         REQUIRED path to the CI SIF image
-#                         (e.g. ~/.scitex/dev/containers/ci-cpu.sif)
+#   SCITEX_CI_SIF         path to the CI SIF image; REQUIRED without a digest,
+#                         a hint with one (see "SIF resolution" below)
+#   SCITEX_CI_SIF_SHA256  OPTIONAL pinned sha256 of the image (release jobs)
 #
 # Usage:
 #   bash .github/ci/exec-in-sif.sh run-in-sif.sh 3.12
@@ -58,7 +59,7 @@ export PATH="$HOME/.env-3.11/bin:$PATH"
 # the shell, so substitute a leading ~ with $HOME ourselves.
 APPTAINER_VAR="${SCITEX_CI_APPTAINER:-}"
 APPTAINER_VAR="${APPTAINER_VAR/#\~/$HOME}"
-SIF="${SCITEX_CI_SIF:?SCITEX_CI_SIF not set (repo Actions Variable)}"
+SIF="${SCITEX_CI_SIF:-}"
 SIF="${SIF/#\~/$HOME}"
 
 # Apptainer resolution, in order:
@@ -76,22 +77,56 @@ else
     exit 1
 fi
 
-[ -f "$SIF" ] || {
-    echo "::error::CI SIF missing at $SIF — rebuild it: scitex-container apptainer build ci-cpu"
-    exit 1
-}
-
-# Release jobs use a reviewed content-addressed image; no mutable alias is
-# executed after verification. Other existing SIF callers keep their contract.
+# SIF resolution. With SCITEX_CI_SIF_SHA256 set (every release job), the
+# digest is the image's identity and SCITEX_CI_SIF only a hint. Candidates:
+#   1. SCITEX_CI_SIF, when set
+#   2. $HOME/.scitex/dev/runtime/containers/ci-cpu-sha256-<digest>.sif
+#      (the content-addressed runner image store, staged on every runner)
+# The first candidate whose bytes hash to the digest is executed. No verified
+# candidate is a hard error naming every path tried; an unverified image is
+# never run. v2.30.13 was tagged but never published because the workflow
+# named ~/.scitex/dev/containers/, a directory only some runners have, while
+# the same verified image sat in the store on all of them.
+# Without a digest (other callers), SCITEX_CI_SIF is required and used as is.
 if [ -n "${SCITEX_CI_SIF_SHA256:-}" ]; then
-    [[ "$SCITEX_CI_SIF_SHA256" =~ ^[0-9a-f]{64}$ ]] || exit 1
-    SIF="$(realpath -- "$SIF")"
-    [ "$(basename -- "$SIF")" = "ci-cpu-sha256-$SCITEX_CI_SIF_SHA256.sif" ] || {
-        echo "::error::release requires the content-addressed CI SIF"; exit 1;
+    [[ "$SCITEX_CI_SIF_SHA256" =~ ^[0-9a-f]{64}$ ]] || {
+        echo "::error::SCITEX_CI_SIF_SHA256 must be 64 lowercase hex digits"; exit 1;
     }
-    ACTUAL_SIF_SHA="$(sha256sum -- "$SIF")"
-    [ "${ACTUAL_SIF_SHA%% *}" = "$SCITEX_CI_SIF_SHA256" ] || {
-        echo "::error::release CI SIF byte identity differs"; exit 1;
+    SIF_STORE="$HOME/.scitex/dev/runtime/containers"
+    SIF_CANDIDATES=()
+    [ -z "$SIF" ] || SIF_CANDIDATES+=("$SIF")
+    SIF_CANDIDATES+=("$SIF_STORE/ci-cpu-sha256-$SCITEX_CI_SIF_SHA256.sif")
+    SIF=""
+    SIF_TRIED=()
+    for candidate in "${SIF_CANDIDATES[@]}"; do
+        if [ ! -f "$candidate" ]; then
+            SIF_TRIED+=("$candidate (missing)")
+            continue
+        fi
+        # No mutable alias is executed: the resolved file itself must carry
+        # the content-addressed name and hash to the digest.
+        candidate="$(realpath -- "$candidate")"
+        if [ "$(basename -- "$candidate")" != "ci-cpu-sha256-$SCITEX_CI_SIF_SHA256.sif" ]; then
+            SIF_TRIED+=("$candidate (not the content-addressed name)")
+            continue
+        fi
+        candidate_sha="$(sha256sum -- "$candidate")"
+        if [ "${candidate_sha%% *}" = "$SCITEX_CI_SIF_SHA256" ]; then
+            SIF="$candidate"
+            break
+        fi
+        SIF_TRIED+=("$candidate (digest mismatch: got ${candidate_sha%% *})")
+    done
+    [ -n "$SIF" ] || {
+        echo "::error::no verified CI SIF for sha256 $SCITEX_CI_SIF_SHA256. Tried: ${SIF_TRIED[*]}. Stage ci-cpu-sha256-$SCITEX_CI_SIF_SHA256.sif in $SIF_STORE (scitex-container apptainer build ci-cpu); an unverified image is never run."
+        exit 1
+    }
+    [ "${#SIF_TRIED[@]}" -eq 0 ] || echo "::notice::CI SIF resolved by digest to $SIF; skipped: ${SIF_TRIED[*]}"
+else
+    [ -n "$SIF" ] || { echo "::error::SCITEX_CI_SIF not set (repo Actions Variable)"; exit 1; }
+    [ -f "$SIF" ] || {
+        echo "::error::CI SIF missing at $SIF — rebuild it: scitex-container apptainer build ci-cpu"
+        exit 1
     }
 fi
 

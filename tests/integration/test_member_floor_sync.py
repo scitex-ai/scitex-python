@@ -8,6 +8,7 @@ workflow's preflight. These tests drive the real script through its
 """
 
 import importlib.util
+from datetime import datetime
 from pathlib import Path
 
 _SCRIPT = (
@@ -145,6 +146,76 @@ def test_write_never_lowers_a_floor_ahead_of_pypi(tmp_path):
     sync.main(["--write", "--pyproject", str(path)], query=_query)
     # Assert
     assert '"scitex-io>=0.8.0"' in path.read_text()
+
+
+_AS_OF = datetime.fromisoformat("2026-12-03T05:00:00+00:00")
+
+
+def _file(uploaded, yanked=False):
+    return {"upload_time_iso_8601": uploaded, "yanked": yanked}
+
+
+def test_as_of_ignores_a_release_published_after_the_source():
+    # Arrange: 0.5.6 landed during the cut -> promote -> tag window.
+    releases = {
+        "0.5.5": [_file("2026-12-03T04:00:00.000000Z")],
+        "0.5.6": [_file("2026-12-03T05:30:00.000000Z")],
+    }
+    # Act
+    newest = sync.latest_as_of(releases, _AS_OF)
+    # Assert
+    assert newest == "0.5.5"
+
+
+def test_as_of_still_sees_a_release_that_predates_the_source():
+    # Arrange: a floor that was already stale when written must still fail.
+    releases = {
+        "0.5.4": [_file("2026-11-01T00:00:00.000000Z")],
+        "0.5.5": [_file("2026-12-02T00:00:00.000000Z")],
+    }
+    # Act
+    newest = sync.latest_as_of(releases, _AS_OF)
+    # Assert
+    assert newest == "0.5.5"
+
+
+def test_as_of_skips_prereleases_and_yanked_releases():
+    # Arrange
+    releases = {
+        "1.0.0": [_file("2026-11-01T00:00:00.000000Z")],
+        "1.1.0rc1": [_file("2026-11-02T00:00:00.000000Z")],
+        "1.0.1": [_file("2026-11-03T00:00:00.000000Z", yanked=True)],
+    }
+    # Act
+    newest = sync.latest_as_of(releases, _AS_OF)
+    # Assert
+    assert newest == "1.0.0"
+
+
+def test_as_of_without_a_timezone_is_refused(tmp_path):
+    # Arrange: a naive time would be read in the runner's local zone.
+    path = _write(tmp_path, '[project]\ndependencies = ["scitex-io>=0.7.0"]\n')
+    argv = ["--check", "--as-of", "2026-12-03T05:00:00", "--pyproject", str(path)]
+    # Act
+    try:
+        sync.main(argv, query=_query)
+        code = 0
+    except SystemExit as refused:
+        code = refused.code
+    # Assert
+    assert code == 2
+
+
+def test_release_preflight_dates_the_gate_by_the_source_pyproject():
+    # Arrange
+    workflow = (
+        Path(__file__).resolve().parents[2]
+        / ".github/workflows/pypi-publish-and-github-release-on-tag.yml"
+    ).read_text()
+    # Act
+    gate = 'sync_member_floors.py --check --as-of "$AS_OF"'
+    # Assert
+    assert gate in workflow and "%cI -- pyproject.toml" in workflow
 
 
 def test_repository_pyproject_members_are_all_detected():

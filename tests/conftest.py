@@ -1,11 +1,8 @@
-"""Module-import-time coverage wiring (parallel + subprocess support).
+"""Pytest configuration for scitex.
 
-`os.environ.setdefault` would be a no-op here because pytest-cov has
-already set ``COVERAGE_FILE`` to a tmp dir by the time conftest is loaded.
-
-See ``scitex_dev._skills.general.05_development_06_subprocess-coverage``.
-
-Subprocess coverage is configured in pyproject.toml via coverage.py's subprocess patch; test collection must not install .pth files or overwrite caller-owned coverage environment variables.
+Coverage of child Python processes is set in pyproject.toml (coverage's own
+``patch = ["subprocess"]``). Nothing here writes into site-packages or changes
+the COVERAGE_* variables.
 """
 
 from __future__ import annotations

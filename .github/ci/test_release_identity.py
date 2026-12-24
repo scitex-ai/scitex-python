@@ -31,6 +31,15 @@ if not __debug__:
 
 HERE = Path(__file__).parent
 REPOSITORY = HERE.parent.parent
+
+#: Hang guard for every git/bash/python subprocess these controls start. It is
+#: a bound against a stuck child, not a speed assertion: on a loaded CI host a
+#: plain `git init` took longer than the former 7 s (scitex-python develop,
+#: run 47021615499, TimeoutExpired in layout_fixture), which failed the
+#: controls for a reason unrelated to release identity. The test wrapping this
+#: file (tests/integration/test_release_identity_controls.py) bounds the whole
+#: run at 600 s.
+SUBPROCESS_TIMEOUT_S = 120
 HELPER = HERE / "release-identity.py"
 HELPER_SHA = hashlib.sha256(HELPER.read_bytes()).hexdigest()
 SPEC = importlib.util.spec_from_file_location("owned_umbrella_release_identity", HELPER)
@@ -53,7 +62,7 @@ def git(*arguments):
         ["/usr/bin/git", "-C", str(REPOSITORY), *arguments],
         check=True,
         capture_output=True,
-        timeout=7,
+        timeout=SUBPROCESS_TIMEOUT_S,
         env={
             "PATH": "/usr/bin:/bin",
             "LANG": "C.UTF-8",
@@ -79,63 +88,63 @@ LICENSE_BYTES = git("show", SOURCE + ":LICENSE")
 # public pyproject (42 core requirements / 77 extras). No backend build.
 PRODUCER_HEADERS = zlib.decompress(
     base64.b85decode(
-        b"c-p0%U31*F6^8HiEA}ooUfGi6*j8&#-NbD(bw0*U+v#L-fhD0`SR_FM;7Z$HUx3_Qt$_Ccht5SZ3iml6h|hBlUNS#QCu-r"
-        b"u^54=}rMv6J<@wdwPokCA3tK5C@6S$tdH(GD;`!O9p>2iPT`%4(D&6)*Ze(ZGRxW<oxsC1?janK1`{G8MP=@TBx>4204o-"
-        b"FJh3M)<xT*g`G&`&8*)K+amX%xn>*I&(#Xoc_d$E>J78~b!d;Rq3TDi@zI`<_!-Q9V^PORj`>sPOzPE}m?<BcDe^1ZHx*5"
-        b"6w=U-^fkCW~_;MeR1S)|EY1`myCl*=wtuHoHGogTD^z#ji$Gx6;fl=&7=HkoN4|;Qz}kWh+#3z4-57hg-S$&)#hD=VJ+f*"
-        b"*}(0Z_hrc%J+v{zQ6ZfW2dfr_xE2uET5l0Tk5Xa9f`lG#&`3FAHIA4)2H`m|CGBsZEAZx_RaFpH&0qoZB!?hjTENy-S?!E"
-        b"gAvWLlg{(E_KClX|EbzMdFbrrv9q68we}?~d!wsRn{IvfT_gM-H%c1cOL8k4-G`1^eDZxY*v0kr;%c#6{MC=lN9YfolU*("
-        b"A#k-;Q_o-wc_x65>mf26$_~+A)`}#hz_}P~s#?kp{XPs<=!Ox$3LAC5dQJs5)`;J~4(YC?hgXq?SAFsh=KLz|>&*$>z7ti"
-        b"LKT+BDQoNw~@S$@^MpU#H{9sB#~`)=*Wh%|Bk7TEC1J2PHZq8YobY1BG&)7)Zy==^%qj<bF7?y#=lGW3nR6GlE7eE#}}ao"
-        b"tkVo;?4Lx*i%o5kJZ=gYpA?IbFYAynQov*zx-J%DU^tN(w*fZ-&O|p}%_j=E^tsc|ui<s&3!Dd3F9Q{q07rjjU8J-@bWve"
-        b")Zz~A_h9)tTryWJhc5TzS#T4N327iBtLYuu*uckPP9#Yb-yr)z7JKp{5Gx9f$(!p2j+SDSbJpUdv@bDkK2G<oWGzjqwlOV"
-        b"6LdjQRU_}l+r1>K6qX_3rgC1BOy?VYs`mw5kRO`&E?@0xJ9ZlR^z~|NL9({B91HmNC0&B5_H}qg5YkoooA}A)cZodW|HI~"
-        b"QqdI4_?PaMt(}18KsL|^%KJ%ldwP9nLm`j4`w392X_XF#Sro!4Wt`bulP@_WI{HW=L-vb-jlqk2Eh?f*mPrrXl{BES*IrB"
-        b"x>YNH$BXUoO;<!f?qT3HQ7x!v^GR8w2O2is86vkY>Wm{cqKfAXWk?RshR4>e3<^m#f+-Iuxzj@DMy{@VL{XT<fw?^>N3XQ"
-        b"}X;f}vKZ$J97m{WSQ~LWWWnZ{94viI8v7J2lA)DU=TG-J@cf=9>iT+{T1Ws02RVMT)dq`DgRv(XW_Ac2G@Sg8cOGGs(Il7"
-        b"q+n?q`S_q60+_^@Y1}0TeL9ZuDKGb%xP<lyzy&DCB}L9D(XsPWVe@%@a<IsZ)B)4r%jU`yJ+B@62DGehB;PZ*HX93R@O>%"
-        b"MO3*dcqoEeuNygS1Vz^9FC}L4qTHz)*EW}72Q7oHFLsV<SE3Q#Nvx-+q{#R6s?4w&@3Sb@?z8W%BBNJ6OfFJGqXt`|nh>4"
-        b"&UE;=vbH&lx+_w#fS%w}9E>?Nq1%IyAcWmym47$G2j?qAERa|vj+4@MH-9Bw6i-;|DNxLggiPp!NOWqQ5f{yD(iQmTvMQm"
-        b"kzAKH(b_3I)meI10|b(PX(_HMNg7G4(Fp{;Z+t74n_D4(%ljZ`ywmit}dW%=2HQMFz2R)7HayZffhxuFv!s;_VQW@uOCLC"
-        b"`CCuWrgz)9AY*)rj4lQR|K4lff&zVr*IC)Gdzw-pCN0wW?eL>z$#dOzkS&uP>J?)d^F+{Z1IeXs2E6y|%K)*6-FKi(t!~U"
-        b")w_Nk<r~dzwI-i!H=La76N|Fcnn@)(s<vmFN3@hwsX?@l}%JUlu2>dsy$ulEt8ZTm;7vX7XmoOQoOflb=jldqv2m|d9^yw"
-        b"s+D@+R^z@_tY-GB<<bwUdnVf0-iM)P%NhJmn`+~CZRs)Z-_*-3W2G4LS0(C;3H!}&exdxmgoc?aR;uw~^OEB@1-{w{Q|7)"
-        b"5zMYH9g;9O)J@r~TA3~{eXZz@~=)IUhw6a-pTFMMJ#noV+d?+vYJ_Ns2j_0p?w&xVcjp;Mi4_QsF#YvWvX%eL~nO3LiO|H"
-        b"plx|3~l+H&VtOtWxCWaV_P7wnceW<a_8Lq?Qu@!RP7Ev;Wd<nMFM9}=ugi-&|O)8I4#%QZPk$TCef{aCHn?0am6v2QM3v)"
-        b"k&J+hy{N+WI&(q=ACn3-(ZZoFir$waq@!$>gK_G2bfACo?Uz(bZ-g1{eGmjFQf5t78(HYjH?QGx^gbHPa+YT63))C$ZU9<"
-        b"1zTW(Q55xtQ>m+ou<y&CdX7d)56KN5BbaKS-8!1nr~;CJmlY*20lo1Q+k4v1GQ4DG{X^)jqKFWmN_@{PV1)VQrX+!3Xjir"
-        b"!RRL)&ZU)@7A(frt%t7mTac=Xe%O?H;Zfe{aGI67KjFP&K6bpnQ1&z_yKxG<U|RbCe772$o2DAq%D8&zHnNp-c~&aykm2G"
-        b"?{4dS26`gk|4FeTT<ttJ4Qp2jy`hbHmG+o`OmER`Iv6tPoWe3@b)ezQ-BIg|vKZkb=&T4bRNH0xfFRC(VT4t)(>9)Bo$AD"
-        b"wp$bv>ko<-V8@Wx`d$}$4AaE4iA?o>G!J+ACaUf?^i+}LxX`3vjNik=tU-3eE1YP~LUa#b7eGaBx!yxT}wY=wJaj41ZyeP"
-        b"ik}WA863Tg(RSiYI9Q^L0v?<lwpQX9lr-4@wE6er{+RuH&NIS2$|HEG_LQ4Jzk<k0>a`sCq4V2TBuLPCgvC^j>3F&rk#G$"
-        b"#1yz!gM|rPg#|75J$`S0V~nF!N|g)+ny>NlTlcDU_p}E=RaB{PtnM`nJJcV{f{IVCi}D^iZNC^HA4`BXeb0gAU*|xWU|2^"
-        b"3T-VTm$rl+YTjfR(V01my-jl0F*`OlbvFHgN(-_<MnjDpw9jgla(TIoJZUdfOs{X*ho04zGfB7Uz4tl6`5D9gPq0K8;<fa"
-        b"L)r<qcdNnH_iE!xe2QaCath5n+Ww2$*#{<jU88Qa+p;yKz+3GTE?6PLi)Wtf5(-zw@mPJqT1a%0c*H1_jf;z~?K{<kupbm"
-        b"1epbkP=K^?RJf;!9<1a;5|3F;7t1$B_j3F@E$A*e$vA*h2W+D9Qs2<jjk3F;6N3+f<)1a%mU1a%0?3F;sp3F<JzYP?8L2a"
-        b"!ln2N|%sZW)3)M3I6z2uJ6_6hjE=5RL?OIqtFy;@xCh64XJ27SuufaS{U}w%8@Hpbj%oP=`<;kb@YxrEb}pH^?H*8v;|!8"
-        b"%gCfZ<J9iW5Zl5V?z{{u|YDCv0*B9I3WcCm^_JMM{E(x*dPUEY>-US7?4VJX&6g&X_!lOX_$k$Gy;`11B!KN7~?^y-VB4h"
-        b"p@8*fB+8_?>jc)DWynZxmLUnfS;ivPn`Ka-H_Oqf-Yi2WdNYDWdb13Q^=5=YL2rhw;$R<9gx(CHIlURh$9gl&rHL8HW%Oo"
-        b"{kMw4c!Fn@{-V|2@s5iqP)|(M*&nb|pH_KTQDfWy>CUcvyqEeeVlT5}bW0uS7WUR2VD`SC$Rv80IXq7R6lBNt#OOrB21<_"
-        b"E(G9#MFS<z=PIV-4t$r%v(my8J(nPd!TkqI<PMJ5<aMJAX-XQ7ZJMJABOq7jHDq7j<HqLBhmibgVaP{09sEU+L@lyF5P7F"
-        b"b{u3M?QR3oH<X1Qw730t<oz0t=dq1Qr;C0t<+y0t<{q0t*sK1QsL-1QsNl3M?R+WUIGjfdzyJfd$QSovoa}0`XX2fk-5<f"
-        b"Lu;s0S#h-1%goae_Iq-U?vq<AZ}O8sKx?|kpTx0V@I%3izCTTv|*g~jWLh>RDy(CA7){P?a`!-ln9>-Vnjj{h)Ss3Jn?<F"
-        b"49d}!o%5b-;Q4RBLYgm<%$a9Yk~uS4_L#9sbdM98w59EfXArjM<lF&8%n3lka29dIv;k;3V-N%;3&IFL4WM{`1|XPw7O1v"
-        b"r$81$FQGDFQX=snli@ZjI<YwEDZcHxwP^>h-Ji<9bLRdNu5rta}kuc+kK-7+yOI-rQC8HHV>5v&I(BwkRjEu+Yps4Wr(ac"
-        b"wq#_Omk$2w+R2Z<oB1Cf|;BgJ;dIffs>(wQUyC1;74iw?jrl%BF+E<HscxMD&R+vPHV*a8PF1RKW=87zq&GAxK6GISb2U>"
-        b"G~xdo~$yeKqS%Jbx7wGOXq)-TdXWl!tG#r9Wxb><en&!g7reBuM~Vx?BS&PJa^!ajFhzbf^w7w8#Ju93dkLo%8|@oyGzTA"
-        b"G0DbIc0@Ve8`HR<Qx=1>9HlG;3*>}<MTsEaTs`N1j*Q;1Q2nU14zP21!S`8V}{I613XTD03>xI5EMn}0Et6u^rk?gI?=3|"
-        b"QmhGPtQrJ}XD|ULZBKD=K9JzjRy}~AO&lryB~C{s8&uZe&FZgt_4?sQQ1W!Z!EECRo_|<!G>mUQj*j$dGv}r67Q9Q-j-U0"
-        b"Nx7SWKpsexhq?}LgOeA-SI?(a`x?(8Rbw$Bm$BCjkZV=V+LL-FXRT7XONCy-QygN=1)qxo5@KJ#I-wZhX1j{_0{(ap6;px"
-        b"w5`O}95W`A{H`UMo12J?rn5X}Eb!QrRke)RyRH+LJB4;w({@P%mp;|Y^VQn`B02Nn97F)Vwq0`!fWrJ43TW40rTXfHsf4k"
-        b"xB!j}uafCx$3u=|E_*%R?w#U=T)}s38>eW&@HH{q#SLn7144jndM_Z*lPYaYW~S(_?Q0Z(9$QoN?=bf7R_L!?X%k4<@Zay"
-        b"geQ`#+)Eg>Zu4kP213DGWbap?XfhBrwhp^bLN3e8lLMQ8rnG|`y081HYfuGx*X&&jJJvQ<ct@ENDJa+A&SqxzC&7pS9oZ)"
-        b"@EQ+gh~LnmXqfGx;pin43dG}vqCpOZL<xy5#TPa8Im0-UL$NrWL(<9SNs?K$J81<(<un_qz%yW+$)Qm;2o>BJ9K}~O9<Px"
-        b"UiH>zh7B9aP4rQ)1jHRv_zMv)~EmI$fMpIQC$zowx1_$CWibm=yl8xdJibDz;lFg}Xjz+{@wp<UY_?qYm`_;PvG^Spx%-L"
-        b"`k&dE4=?7dcXzLfRw6Do83{2OztnPASUK#;|c&K(Vtif)*71fl2jrLsBSFPnY?B?Unxvmya4dyXWQlMNF_SnY{nq|e-w=|"
-        b"datBlFx4XJ&r%4_TxE<VeMpKYSE${x<^;KcO=3c@5%0U>(j`i>JTi1z<dQ7rB`wOP@?YQ9)xl^P`C4bw*e0x%ifYnk9Bei"
-        b"=f{t)Xi?@iyf2EANgv{p@g_Pegk8KRG#8}paFq&+=XcBeS648@7p6Ljr$P=-?qjenkR@%U++a!>i0v6d<zlLxi`%)pSrq`"
-        b"!)`7@DX*1aA8#oTN}W@L#XcTl(%C*z$;=pEM`3*uV?ue~m>^hUTwypf9I!$04I9D^iL?pyu}=E{eJ^cgR3A<=mfwZ17j<s"
-        b"=t6y8kJ;*&hOuMuH1LYR|=K"
+        b"c-p0%U3c8J5r*&eEB4Me-jyZGUux}BH*wpXIv>YQ+tZVi3oHrk!XgP809V@n`T`_(wIbdDhR#J2n|ubu;&W#3lKD|OQ3@x"
+        b"P|CYuo-CQp&S6630iCSJSY@wXIKRdbe{MqW_#o6bsu7%lOFWxT-UAIPVWn<M&E`Hg&t!@^TS{r|VaidKrLpDy`sG?^(r<%"
+        b"<|H02^Z)c-+Ld#mi(FGhcng<JmX)5q(@KXffyv5`*~TjyGPeSW@CZriO_zJ&Aroi}X6T3)<){pNhA;<D`@{J50wb<x%S*~"
+        b"0nCKNK}stc(<;+saZGcBS-V%TKb^Ryl3<f2;<7?KX>FjVNxVnOo4gvbK}<?0x6|W|p!Rs=8kMx3k@?T>NJ=Tm1Q0!e7RpC"
+        b"DgmKkE-zfA(tQSeb?Bb>)!wUmygTmt7l8yRQn_GH&yv={`kXpAAb7$;q0Gsf2U1pulv4P9{T2KEsCvb<g${&G`{<uHnKCK"
+        b"S~k*o{?<PAPw}^k?bC<OULHI9sZ|?a(y}$W2(@W8XWv!A|KUbS<9kW&WTo5CQH#&MuR6Q9zFu4{mW#jok@*Pyp>eV)Wx06"
+        b"YmHs(}4CH9<hiIPtT=aiD|1{S3k;Tux4AGCy&wJ}+9SnZ{><cPo8;WY&BiwiN#)!HO1|LPU>HK&NCgT+Fe|kQbUtK(#Z*n"
+        b"o;<Z`~r<KObDZvAvVG-%)7=O3DlA0yIC`!~aeJMT?@S&6FewyIK_&`ooT`JwUaP2JD-#rwm$g3Hi1?oJr_Xz=;#ANzGnNq"
+        b"h49f7E4H`HA>Re(jVW=*!{y_2S*zzQc~!zgN~>FV<4{QGe4_R(I{yySG=qxmOWYRI0dr_xAPbS$ywCZHz2bE8o3+wz_(`x"
+        b"|{-ya8?@^UGD03KfT!c#Yb#HpF}sBQrPI~elO~3dUafwMB9ccUA|mhP=udrIxx@UT93%u_w3eh9=8FzSiPVyqwlOV19b6<"
+        b"po&V~^{oV&_<;CjNVuV#Hzd>eM(+zEf0}3fe_XoO#cn8ss!X}=8<2cRDf<FmJ);R#jCFWT5YiRthxobWH;FXj|6<dRQH?X"
+        b"&wlY_pVLZGdo21g4Fg%ArLqW9-`%-#fHQLFw*5kOkqN%WS^ov9wUy{$%Ha%!s;kUp_RyoRT2Z9>IZ8_Y3N!&NmZ=C5OY_Z"
+        b"jq@RQ|Yb@_%IoK_Z{QEoppBh~fRZ^5=NiEJ6`4)c;~W&cllRJeUBZTd%b!x#lMbzjRm_*pwu`fDHVoe|dyziBnDpQXa@35"
+        b"Hsr9#iAmarvi(45cjIzFj<-AWz~aRnY<|ln&nAqhhM+NrW|SYr-Cs10Qc9Sz4|AZ}a2PFPK@jQ&pLR{PgfM$+|2TcCjp^o"
+        b"5rsavTQ|g(!6_{wJ_qYx)LhSX={zV@oPvS`g!<z^*n22cbAp$?Ue&>WT-NyO`{DvYv6qnzfN6--9N`}q^_5>ER|@osB%N>"
+        b"kOj5gRC3q|vaHcxbIkTdzEiiZt}eq4ng?B*?HpCFMJ2qCSPnr+mT${-o?$iK7m=;q7vEi3Mz4L8oTa)-bv8#;Avp89#Ep;"
+        b"UvZJ-SuPY9-3_TV+to*<W?p&$w*xY3vbZw;_qk-xoyXw}m_JKURed<PL5u5FjdY_*XwGT6wyd~xY?bnSQKZXcdY;9W~+4r"
+        b"0En=CAS9faLCh0=NUZau~dud-}c7rK;1woQGI&seZ}s_H$<aaVYi|82pj*e!W0K!Dr*eU;~2*N7a|mN#wH)$9BqXqCKIH+"
+        b"ib6^j(&!#Qx5x&DQbB;1ymmwyb{YW=DT(WC+e`m9K&I&QO)7_JwXYm&>(kgvmdCFN|Td)4udxTi#=9_nVMJuzAj}Z6Wo@="
+        b"<dDW_8Cy;M^GLM@xEsK3|?W<c;BzhgS-*8chdTmO%yzoNpaVzkuLO(Ny>&xezCd<0UTo~9xZB}_ozoS{HxBdRtH+uQg_^H"
+        b"+?R^g%zm|8`eAj?L@V3+Fx2cggWqXWZ2hh+J?8zJa=Bxy6n*+CM}0M6zxmBCl)vZDFjK`^RX%K9avZ0?7h7TS+}F;xb9T8"
+        b"fs%^ceUP|XfD3$MQA6;g>7t@JaR!dGxneHaL8jQ(@{DSX8@LT10{<>#dPJ!H*K4JZk)Z|*6BsrNTlWZo_>NLB_H95_8vTa"
+        b"UVZgs^p3r9p&4$peYuHZ2P%H<z2qI`?rde?7h{SqR7pKJb*U}ai7BwU#WrwLfD$w@+%X|iqmYQ13((rwrG&BYsbXC8CAOu"
+        b"kY(AE$;iP_TQkdcn1Olp|&u)z#3%Tz-;2=37nk$xKUabg}J+!3DnsCrM|v)iDXpwKycDnfz&znrSjgT63))C$ZU9{VDjo("
+        b"Q55>$b++=a*{e{n;cW=ObaLLHsmjd-@@&m(|kMA<RSmgH1I*98`2Y3uNe&>#ac5Q0a?jLb#<O|UF)>2vM!aq4X$wi+b$T@"
+        b")ZtiKiDALI$PZK9HKpHzRFU<=hSUp>@=k}-tla$x?;Z2L<Nbxar%BoM<M{>C+6UnKb?4kL)wov1l}opkwVcbdQelS-7iZ#"
+        b"st(LWDyhCXisHh5GiM*E@R)yLJ9E_pq%1W*MHkpsT?7q%B$WE-guvTO_?~wR8yk~G$n;S-YX&_rs<Uvz2Q@u{t)onfo?Bh"
+        b"lj)I0Jl(hhnz7Q0iH5vYYT%q(-K^10}KWnc0F-+|@Eo&(KaSi4%Zyy)&uxMExCO_r1E(s-ZIaA)P+R?2KE+zVqwwlD81Q|"
+        b"1|ae_7aUHfWzcLHnPtQ^Z6E&uu$1h;3U?N*MKXL)&m27v;XeQ43~qX-8#HKL2|}K`BO+8_7FR8rXdD;lRbu>ce`58ek-!a"
+        b"O;KXbSj>*%I6@CmeU_th}LyRW)9s(DtAmqVex?lNhW{)(JJ~CmAspoVhPv(NP=Ook1L`WW5rW51R;oqLI4EfQy@r28w{e*"
+        b"*3xrvOX#lTO@<zwnX?#eqNn!RvAL<U;RY%#s0JAg)pO83sZ~nl<r4CwQK%SS-?0xpiydc@?&4>UIl=iE!|@g@QHFRezOkN"
+        b"h09dYP<s%Ue{rvz&6_bTF!mkWAFZp<2nL9(mfIjp}7)4uMf}Ogo2{d-GPT{!4c8q1wQ#?T(0_pV=(uAN6veTd(K}b*sxv8"
+        b"KILP<d#v;cxS%w+_1&<F|Y5QqhJkW2~cpaCJMLo6YvgDBcZAxH@7AUhG%A!aJ5gA5YXVQ?a-Lr_Xk2l<Jh4l}IAn+WP4G7"
+        b";242CS|-hM*2nq@WJMlXGE;Ap~^@M}oQ(cbNzAZnDb>>L5Z3>LC6&i2)It?UJdW4l__thfpApgBZD`?%0|)$Rf=f0%Oe^N"
+        b"u@Mzl+jeihPkPX4N+Le2FXaqhN-E;2`L!Bq)8MzVvDJa4N_3X2FWOm0jXG*hOt<ehPhamhB>H9BT!i~ps6kmV>~F<n_-YQ"
+        b"6tLcmM41$Koxpmt1Ub>0B}hVVmav%W%@Qcko2BSjZ<e4Vy&1tGy;%aqdNaZxqc_7=(_kM_gx(CHDZLrRPxWS)ixV@DOX$r"
+        b"YKhc{(2J6i*dXrrZpxz9FSZ_wKEvG=H-YjKJq}UTCiOg-nib`#!OcEKVgjp)Dld!_du7m{^S|to9p;f{JN}3WpElo-oWkf"
+        b">>%Y<kqWksLGq^zL+C1pV9UlJx*WRftTMJCWF7MWly7MWlUorOY@6q!I8i$)+CiAHD&i$*d$DH=)GK>-KkvA}{rQNk6GSY"
+        b"UxsD6oL&RA7N1B(Q)S5Lgf#5LnRUL|}nID6oKNEU>`XL|{Qek-&l^fxv=fV}S)kqippqFR*|RA+VrXuCtXASRft?ED(tV7"
+        b"LZE`ETF+uV1Xc%{oiE;7MO_z7KqztGpbX8MbChPh`u9Osl}e;C)zMh`^K0@ekwu2tq-%X!$ve}BPGJuf*6s|0HP8KH&1*Y"
+        b"E`xG(VduOj8+iU3u#o19Bva-Im1N3{mOUn{BHiP_Mr~=^>=}e@IXQPg5px2NFq}mkF>L@E&lm)O$$~J#PXj34p8*Kwo&~C"
+        b"{(lJ{VOcWnCaT?lV^CGX_AbQv?q#L8lJ`~FhFpqGKkPsG+Lqy>gLnO>NA`rDB=3<usanWc+P&{OM3N*P;Gb7{vIw&f<el+"
+        b"vdr2aZ8%CU}FH$fuE>p&zX+)A<AbB^JAFn1<NK+#zu<|YSV7>Z9>Fc+U95L`B)iS1GuKx~177J{9|4hbxZ9uh2w9};vNL0"
+        b"}j=+#?%}xVD(}CZ4|v3hCDKly3fVT*||@+2UK8HT#0vH?v$L1W6JA7cbWUnx?-Agg8|PG&)p=7+Pci2#$~ug-&__hfZSwh"
+        b"L2eh7@e|0XnM$spy(VFLGiIAq~IwdCa33zkm4}#)CiJOhY~=<VGbY(Cl!#<u8$cqKMn9{`U4=b8-bunln#(-XpP<!s8l1W"
+        b"4O5CWz>HOc0Pzea;Hd2>Zki7yxVTjhAZQauihqgIk--L)b$GM-TVB0>xCu%g4mg-?Jizl0OOA%q$M>TnzFN(B>AME+($xJ"
+        b"|edq19gAFLF|2iq>lRE>+U7`;3^m$D-lxmu+V6WjsQ4KeUYIva$!tg2yND!n03I^T{Cx~i540ZS@!2E9p9B#ofkEeg%c0h"
+        b"P~J1&3tu)yrE4h(ldad9wz_zJ=Nj}#nkW%sKGFn+k(vV7P8GKVij(;rV5Orpw_b3UlhmW*N9f)${x+$_zs=NYpdQAB$IGI"
+        b"lsIHT5_l6?tNaB9;z>M!P(O;spj_#EBY0L2p(dS<w#v&xm=u(P$Kx)_;qG*N;6q_nRK05qxaf6>`R-1O82q9}MFvSlyYp2"
+        b"Gi~Fz%k|oiBi9cz~i(HjYfl?MA05g!+5%od^Bes$f)7D4x*u*L$be-TWEtaK%mP(9>aK>Xe4L6C`4KiFAGt8`t=>s3cSKY"
+        b"vzga;C`0^)4n@Ok4-HRVLZLuBZYUb$U`UjZ=u&)EQ=c-NW^yPNr*lX;+B``zsdgu=fT)~iCo1p+IL+kHC>w+d?gWnFD;l4"
+        b"!krauJbx0O3zZ4E-t~89Lt_eP)CL}FmABjd|RUOG<VORnO;xLLv>MN3+#32-i6gDKAQrR4hh`nsN=~VVL(G&KYcLQily;z"
+        b"yD;VztmarCoCt?GO!>){qEv;X`XbE_F(&Z<C=*^ka04Wo)~nRNuA=kTSnIo~fE?tzkmppsdUfaX0%5=+U32_vlb#4yrlj%"
+        b"56!4fiMW+z@AGe)JDn!~tYaO)G!+DB%2W1|DvqGVgf};z3{?&RMgkzx@SZ+<6zdnk7pgOh8dVV>$Dqi2Zd&SB%{Bk)4_)c"
+        b"1Me#-z(J3e&&lEgV7)PYR#d9X?6St#t5lA#rr@50_nI5(bW6)ke$45kC-^_M-+V98iQz_AToZv7g4d_4=M63L`0|FG{b!C"
+        b">Ou~?xd^4aR)T%Jr9dclP7yZs@emWw_MVDnM*lhr>ysD*%KOFy!4l&N!-?U54YF_85OzqUO`wl;+6U-+X$zy;aGJ6FE_}V"
+        b"Ham!!*+S>0y?))(A&i)TRS^cd"
     )
 )
 PRODUCER_ENTRY_POINTS = (
@@ -1331,7 +1340,7 @@ class UmbrellaSelectionTests(unittest.TestCase):
                 ["git", "-C", str(root), *arguments],
                 check=True,
                 capture_output=True,
-                timeout=7,
+                timeout=SUBPROCESS_TIMEOUT_S,
                 env=environment,
             ).stdout
 
@@ -1414,7 +1423,7 @@ class UmbrellaSelectionTests(unittest.TestCase):
             len(set(source_files) & set(RELEASE.PUBLIC_LINKS)),
         )
         # Assert
-        assert (result[0], result[2]) == (69, 7)
+        assert (result[0], result[2]) == (72, 7)
 
     def test_all_reviewed_git_link_literals_are_preserved_without_dereference(self):
         # Arrange
@@ -1519,13 +1528,102 @@ class UmbrellaSelectionTests(unittest.TestCase):
             subprocess.run(
                 ["/bin/bash", str(wrapper), *case],
                 capture_output=True,
-                timeout=7,
+                timeout=SUBPROCESS_TIMEOUT_S,
                 env={"PATH": "/usr/bin:/bin", "HOME": "/synthetic-not-created"},
             ).returncode
             for case in cases
         ]
         # Assert
         assert results == [1, 1]
+
+
+def wrapper_with_store(hint, store_bytes, alias_bytes=None):
+    """Run the real exec-in-sif.sh against a fake apptainer and image store."""
+    with tempfile.TemporaryDirectory(prefix="umbrella-sif-resolve-") as temporary:
+        root = Path(temporary).resolve()
+        home = root / "home"
+        store = home / ".scitex/dev/runtime/containers"
+        store.mkdir(parents=True)
+        pinned = hashlib.sha256(b"pinned image").hexdigest()
+        if store_bytes is not None:
+            (store / f"ci-cpu-sha256-{pinned}.sif").write_bytes(store_bytes)
+        if alias_bytes is not None:
+            (home / "ci-cpu.sif").write_bytes(alias_bytes)
+        bindir = root / "bin"
+        bindir.mkdir()
+        record = root / "argv"
+        fake = bindir / "apptainer"
+        fake.write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > "{record}"\n')
+        fake.chmod(0o755)
+        env = {
+            "PATH": f"{bindir}:/usr/bin:/bin",
+            "HOME": str(home),
+            "SCITEX_CI_SIF_SHA256": pinned,
+        }
+        if hint is not None:
+            env["SCITEX_CI_SIF"] = hint.replace("<root>", str(root))
+        result = subprocess.run(
+            ["/bin/bash", str(HERE / "exec-in-sif.sh"), "build-in-sif.sh", "3.12"],
+            capture_output=True,
+            text=True,
+            timeout=SUBPROCESS_TIMEOUT_S,
+            cwd=root,
+            env=env,
+        )
+        argv = record.read_text().splitlines() if record.exists() else None
+        return {
+            "exit": result.returncode,
+            "image": argv[-4].replace(str(root), "<root>") if argv else None,
+            "stdout": result.stdout.replace(str(root), "<root>"),
+        }
+
+
+class SifResolutionTests(unittest.TestCase):
+    """The pinned digest, not a host-specific path, selects the release SIF."""
+
+    PINNED = hashlib.sha256(b"pinned image").hexdigest()
+    STORED = f"<root>/home/.scitex/dev/runtime/containers/ci-cpu-sha256-{PINNED}.sif"
+
+    def test_absent_hint_resolves_to_the_verified_store_copy(self):
+        # Arrange
+        hint = f"<root>/no-such-dir/ci-cpu-sha256-{self.PINNED}.sif"
+        # Act
+        result = wrapper_with_store(hint, b"pinned image")
+        # Assert
+        assert (result["exit"], result["image"]) == (0, self.STORED)
+
+    def test_mutable_alias_hint_is_skipped_for_the_store_copy(self):
+        # Arrange
+        hint = "<root>/home/ci-cpu.sif"
+        # Act
+        result = wrapper_with_store(hint, b"pinned image", alias_bytes=b"pinned image")
+        # Assert
+        assert (result["exit"], result["image"]) == (0, self.STORED)
+
+    def test_unset_hint_resolves_to_the_verified_store_copy(self):
+        # Arrange
+        hint = None
+        # Act
+        result = wrapper_with_store(hint, b"pinned image")
+        # Assert
+        assert (result["exit"], result["image"]) == (0, self.STORED)
+
+    def test_tampered_store_copy_is_refused_and_never_executed(self):
+        # Arrange
+        hint = "<root>/missing.sif"
+        # Act
+        result = wrapper_with_store(hint, b"tampered bytes")
+        # Assert
+        assert (result["exit"], result["image"]) == (1, None)
+
+    def test_unresolved_image_names_every_path_tried(self):
+        # Arrange
+        hint = "<root>/missing.sif"
+        # Act
+        result = wrapper_with_store(hint, None)
+        # Assert
+        assert "<root>/missing.sif (missing)" in result["stdout"]
+        assert f"{self.STORED} (missing)" in result["stdout"]
 
 
 class DocsBundleTests(unittest.TestCase):
@@ -1640,7 +1738,7 @@ class DocsBundleTests(unittest.TestCase):
             result = subprocess.run(
                 [*command, str(root / "w.whl"), str(root / "s.tar.gz")],
                 capture_output=True,
-                timeout=7,
+                timeout=SUBPROCESS_TIMEOUT_S,
             )
         # Assert
         assert result.returncode == 0 and b'"members": 3' in result.stdout
@@ -2111,11 +2209,11 @@ def owned_driver_fixture(mode):
                         raise RuntimeError("owned driver fixture did not become ready")
                     time.sleep(0.01)
                 process.send_signal(signal.SIGINT if mode == "int" else signal.SIGTERM)
-            stdout, stderr = process.communicate(timeout=7)
+            stdout, stderr = process.communicate(timeout=SUBPROCESS_TIMEOUT_S)
         except BaseException:
             if process.poll() is None:
                 os.killpg(process.pid, signal.SIGKILL)
-            process.communicate(timeout=7)
+            process.communicate(timeout=SUBPROCESS_TIMEOUT_S)
             raise
         root = Path((parent / "root").read_text())
         child = int((parent / "child").read_text())
