@@ -236,6 +236,7 @@ def _iter_registry() -> Iterable[tuple[str, str, str]]:
     except ImportError:
         logger.warning("scitex-dev not installed — peer MCP auto-mount disabled.")
         return
+    from scitex.cli._lazy_subcommands import SUCCESSORS, _peer_installed
 
     for pip_name, info in ECOSYSTEM.items():
         if _mount_skip(pip_name, info):
@@ -243,6 +244,8 @@ def _iter_registry() -> Iterable[tuple[str, str, str]]:
         import_name = info.get("import_name")
         if not import_name:
             continue
+        if import_name in SUCCESSORS and not _peer_installed(import_name):
+            import_name = SUCCESSORS[import_name]
         namespace = info.get("umbrella_subcommand", pip_name.removeprefix("scitex-"))
         namespace = _NAMESPACE_ALIASES.get(namespace, namespace)
         yield pip_name, import_name, namespace

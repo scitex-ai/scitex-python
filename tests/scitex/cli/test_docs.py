@@ -5,7 +5,7 @@ import json
 import subprocess
 import sys
 
-from scitex.cli.docs import _build_errors
+from scitex.cli.docs import _build_errors, _readable_docs
 
 
 def _build(*flags):
@@ -42,6 +42,33 @@ def test_json_reports_failure_and_exits_nonzero():
     out = _build("--json")
     # Assert
     assert (json.loads(out.stdout)["success"], out.returncode) == (False, 1)
+
+
+def _read(package):
+    """One package needs an extra, one is not installed."""
+    if package == "needs-extra":
+        raise ImportError("needs-extra requires Django")
+    if package == "unknown":
+        raise LookupError("unknown")
+    return {"pages": [package]}
+
+
+def test_a_package_that_cannot_be_read_does_not_hide_the_others():
+    # Arrange
+    packages = ["first", "needs-extra", "unknown", "last"]
+    # Act
+    docs, _ = _readable_docs(packages, _read)
+    # Assert
+    assert docs == {"first": {"pages": ["first"]}, "last": {"pages": ["last"]}}
+
+
+def test_skipped_packages_are_named_with_the_reason():
+    # Arrange
+    packages = ["first", "needs-extra", "unknown"]
+    # Act
+    _, skipped = _readable_docs(packages, _read)
+    # Assert
+    assert skipped == {"needs-extra": "needs-extra requires Django"}
 
 
 # EOF

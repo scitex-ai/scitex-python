@@ -182,6 +182,15 @@ _PEER_CLI_PROBES: tuple[tuple[str, str], ...] = (
 _IDENTITY_ALIASES: Dict[str, str] = {"scitex_plt": "figrecipe"}
 
 
+# Retired packages whose commands now ship inside scitex-sdk. The registry still
+# lists the old names; without the old package, `scitex app` and `scitex ui`
+# come from the successor.
+SUCCESSORS: Dict[str, str] = {
+    "scitex_app": "scitex_sdk.app",
+    "scitex_ui": "scitex_sdk.ui",
+}
+
+
 def _peer_cli_present(candidates: tuple[tuple[str, str], ...]) -> bool:
     """Return True when the peer is installed AND ships a probed CLI module.
 
@@ -268,6 +277,8 @@ def build_lazy_subcommands(cli_dir: str) -> Dict[str, LazySpec]:
         imp = info.get("import_name") or ""
         if not imp:
             continue
+        if imp in SUCCESSORS and not _peer_installed(imp):
+            imp = SUCCESSORS[imp]
         sub = info.get("umbrella_subcommand", pip_name.removeprefix("scitex-"))
         attr = sub.replace("-", "_")
         # Register the peer's candidate locations WITHOUT importing.
