@@ -91,4 +91,21 @@ def test_preview_opens_the_compiled_pdf(paper, tmp_path):
     assert result.exit_code == 0, result.output
 
 
+
+def test_check_finds_a_source_in_another_folder(paper, tmp_path, monkeypatch):
+    # Arrange: the stand-in LaTeX stops when it is given a file it cannot open
+    src, env = paper
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "paper.tex").write_text("content")
+    latex = tmp_path / "bin" / "pdflatex"
+    latex.write_text(
+        "#!/bin/bash\n[ -f \"${@: -1}\" ] && echo found > opened.txt\nexit 0\n"
+    )
+    monkeypatch.chdir(tmp_path)
+    # Act
+    result = _run(env, "check", "sub/paper.tex")
+    # Assert
+    assert (tmp_path / "sub" / "opened.txt").exists(), result.output
+
+
 # EOF
