@@ -162,6 +162,20 @@ def _is_enabled(namespace: str) -> bool:
     return os.environ.get(_env_gate_key(namespace), "1") != "0"
 
 
+def _package_switches() -> dict[str, bool]:
+    """``{package: mcp_enabled}`` from the scitex-dev configuration.
+
+    An unreadable configuration is reported and switches nothing off.
+    """
+    try:
+        from scitex_dev import load_config
+
+        return {p.name: bool(p.mcp_enabled) for p in load_config().packages}
+    except Exception as exc:  # noqa: BLE001 — diagnostic, never fatal
+        logger.warning("scitex-dev package switches unreadable, ignored: %s", exc)
+        return {}
+
+
 def _resolve_peer_mcp(import_name: str):
     """Try every canonical location for a peer's FastMCP instance."""
     try:
@@ -330,7 +344,9 @@ def _resolve_peers_bounded(
     return resolved, skipped
 
 
-def register_all_tools(mcp, *, iter_registry=None, peer_timeout=None) -> None:
+def register_all_tools(
+    mcp, *, iter_registry=None, peer_timeout=None, package_switches=None
+) -> None:
     """Mount every peer's FastMCP onto the umbrella, then fold in extras.
 
     Order:
@@ -344,7 +360,9 @@ def register_all_tools(mcp, *, iter_registry=None, peer_timeout=None) -> None:
          socialia social_*, linter).
       3. Umbrella-only inline tools (no peer owns them).
 
-    Each peer is gated by ``SCITEX_MCP_USE_<NAMESPACE>=0`` (default enabled).
+    Each peer is gated by ``SCITEX_MCP_USE_<NAMESPACE>=0`` and by its
+    ``mcp_enabled`` switch in the scitex-dev configuration (both default to
+    enabled). A package that is switched off is not imported.
 
     Args:
         mcp: the umbrella FastMCP server to mount onto.
@@ -354,15 +372,19 @@ def register_all_tools(mcp, *, iter_registry=None, peer_timeout=None) -> None:
             with hand-rolled fixture peers instead of patching module globals.
         peer_timeout: injectable per-peer resolve budget in seconds; defaults
             to :func:`_peer_timeout` (the ``SCITEX_MCP_PEER_TIMEOUT`` env var).
+        package_switches: injectable ``{package: enabled}``; defaults to
+            :func:`_package_switches`.
     """
+    if package_switches is None:
+        package_switches = _package_switches()
     iter_registry = iter_registry if iter_registry is not None else _iter_registry
     timeout = peer_timeout if peer_timeout is not None else _peer_timeout()
     mounted: set[str] = set()
 
     peers = [
         (import_name, namespace)
-        for _pip, import_name, namespace in iter_registry()
-        if _is_enabled(namespace)
+        for pip_name, import_name, namespace in iter_registry()
+        if _is_enabled(namespace) and package_switches.get(pip_name, True)
     ]
 
     resolved, skipped = _resolve_peers_bounded(peers, timeout)
@@ -394,7 +416,7 @@ def register_all_tools(mcp, *, iter_registry=None, peer_timeout=None) -> None:
     from ._peer_extras import register_peer_extras
     from ._umbrella_tools import register_umbrella_tools
 
-    register_peer_extras(mcp)
+    register_peer_extras(mcp, package_switches)
     register_umbrella_tools(mcp)
 
     if mounted:

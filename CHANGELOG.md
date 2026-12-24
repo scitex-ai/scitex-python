@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Update allow-lists and prompts that name the old tools.
 
 ### Fixed
+- `scitex serve` honours the `mcp_enabled` switch of each package in the
+  scitex-dev configuration (#388). A package that is switched off is not
+  imported.
 - `scitex mcp list-tools --json` works again. It imported a module that
   scitex-dev removed (#386).
 - `scitex scholar gui` and `scitex scholar fetch --from-bibtex X --dry-run`

@@ -26,11 +26,15 @@ logger = slogging.getLogger(__name__)
 __all__ = ["register_peer_extras"]
 
 
-def register_peer_extras(mcp) -> None:
-    """Apply every umbrella-side peer adjustment onto the FastMCP server."""
-    _register_figrecipe_plt_stx(mcp)
-    _register_social_core(mcp)
-    _register_linter(mcp)
+def register_peer_extras(mcp, package_switches=None) -> None:
+    """Apply the peer adjustments of every package that is not switched off."""
+    switches = package_switches or {}
+    if switches.get("figrecipe", True):
+        _register_figrecipe_plt_stx(mcp)
+    if switches.get("socialia", True):
+        _register_social_core(mcp)
+    if switches.get("scitex-dev", True):
+        _register_linter(mcp)
 
 
 def _register_figrecipe_plt_stx(mcp) -> None:
