@@ -7,7 +7,6 @@ The registry loop in ``__init__`` namespace-mounts each peer's FastMCP
 server verbatim. A few peers need brand-naming or tool-name adjustments
 that the generic loop cannot express:
 
-* figrecipe ``fr_*`` tools -> re-exposed as ``plt_stx_*`` (scitex branding).
 * socialia tools -> registered through socialia's own ``register_all_tools``
   (``social_*`` incl. ``social_analytics_*``), in addition to the full
   ``socialia_*`` mount. Delegating keeps new socialia tool modules reachable.
@@ -29,29 +28,10 @@ __all__ = ["register_peer_extras"]
 def register_peer_extras(mcp, package_switches=None) -> None:
     """Apply the peer adjustments of every package that is not switched off."""
     switches = package_switches or {}
-    if switches.get("figrecipe", True):
-        _register_figrecipe_plt_stx(mcp)
     if switches.get("socialia", True):
         _register_social_core(mcp)
     if switches.get("scitex-dev", True):
         _register_linter(mcp)
-
-
-def _register_figrecipe_plt_stx(mcp) -> None:
-    """Re-expose figrecipe ``fr_*`` tools as ``plt_stx_*`` for scitex branding."""
-    try:
-        from figrecipe._mcp import server as fr_mcp
-    except ImportError:
-        logger.debug("figrecipe not installed — plt_stx_* tools skipped")
-        return
-
-    from ._compat import get_tools_sync
-
-    tools = get_tools_sync(fr_mcp.mcp, include_mounted=False)
-    for name, tool in tools.items():
-        if name.startswith("fr_"):
-            new_name = "plt_stx_" + name[len("fr_") :]
-            mcp.add_tool(tool.model_copy(update={"name": new_name}))
 
 
 def _register_social_core(mcp) -> None:

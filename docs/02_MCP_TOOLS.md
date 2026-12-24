@@ -62,15 +62,15 @@ scitex serve -t http --port 8085  # HTTP transport
 |  | `introspect_imports` | Get module imports |
 |  | `introspect_dependencies` | Get dependencies |
 |  | `introspect_call_graph` | Get call graph |
-| **plt** (9) | `plt_compose` | Compose multi-panel figure |
-|  | `plt_crop` | Crop whitespace |
-|  | `plt_extract_data` | Extract plotted data |
-|  | `plt_get_plot_types` | Get supported plot types |
-|  | `plt_info` | Get recipe info |
-|  | `plt_list_styles` | List style presets |
-|  | `plt_plot` | Create figure from spec |
-|  | `plt_reproduce` | Reproduce from recipe |
-|  | `plt_validate` | Validate recipe |
+| **figrecipe** (9 of them) | `figrecipe_plt_compose` | Compose multi-panel figure |
+|  | `figrecipe_plt_crop` | Crop whitespace |
+|  | `figrecipe_plt_extract_data` | Extract plotted data |
+|  | `figrecipe_plt_get_plot_types` | Get supported plot types |
+|  | `figrecipe_plt_info` | Get recipe info |
+|  | `figrecipe_plt_list_styles` | List style presets |
+|  | `figrecipe_plt_plot` | Create figure from spec |
+|  | `figrecipe_plt_reproduce` | Reproduce from recipe |
+|  | `figrecipe_plt_validate` | Validate recipe |
 | **scholar** (23) | `scholar_add_papers_to_project` | Add papers to project |
 |  | `scholar_authenticate` | SSO authentication |
 |  | `scholar_cancel_job` | Cancel job |
