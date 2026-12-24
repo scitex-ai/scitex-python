@@ -44,7 +44,12 @@ load_scitex_env()
 import scitex_logging as slogging
 from scitex_dev import try_import_optional
 
-from ._compat import get_tools_sync, mounted_namespaces, safe_mount
+from ._compat import (
+    get_tools_sync,
+    mounted_namespaces,
+    safe_mount,
+    single_prefix_names,
+)
 
 logger = slogging.getLogger(__name__)
 
@@ -108,6 +113,13 @@ _NAMESPACE_ALIASES: dict[str, str] = {
     "crossref-local": "crossref",
     "openalex-local": "openalex",
     "agent-container": "agent_container",
+}
+
+# Former names of a package that its tools may still carry.
+_RETIRED_PREFIXES: dict[str, tuple[str, ...]] = {
+    "hub": ("cloud",),
+    "crossref": ("crossref_local",),
+    "openalex": ("openalex_local",),
 }
 
 # Per-peer resolve budget. Importing ONE peer's ``_mcp_server`` can hang at
@@ -329,7 +341,7 @@ def register_all_tools(mcp, *, iter_registry=None, peer_timeout=None) -> None:
          imports are never run concurrently (which would risk an import-lock
          deadlock across the full peer set).
       2. Peer surfaces needing brand/name adjustment (figrecipe plt_stx,
-         socialia social_*, linter, optional cloud mount).
+         socialia social_*, linter).
       3. Umbrella-only inline tools (no peer owns them).
 
     Each peer is gated by ``SCITEX_MCP_USE_<NAMESPACE>=0`` (default enabled).
@@ -367,7 +379,14 @@ def register_all_tools(mcp, *, iter_registry=None, peer_timeout=None) -> None:
     # state, so it stays single-threaded here to avoid concurrent-mutation races.
     for namespace, peer_mcp in resolved:
         try:
-            safe_mount(mcp, peer_mcp, namespace=namespace)
+            safe_mount(
+                mcp,
+                peer_mcp,
+                namespace=namespace,
+                tool_names=single_prefix_names(
+                    peer_mcp, namespace, _RETIRED_PREFIXES.get(namespace, ())
+                ),
+            )
             mounted.add(namespace)
         except Exception as exc:  # noqa: BLE001 — diagnostic, never fatal
             logger.warning("MCP mount failed for %r: %s", namespace, exc)
