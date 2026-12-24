@@ -215,7 +215,10 @@ def _hash_contents(path, algorithm: str):
             joined = "".join(array_hash(loaded[key]) for key in loaded.files)
         return hashlib.new(algorithm, joined.encode()).hexdigest()
     if path.suffix in (".pt", ".pth"):
-        import torch
+        try:
+            import torch
+        except ImportError as error:
+            raise ImportError("reading a checkpoint needs PyTorch") from error
 
         data = torch.load(path, map_location="cpu", weights_only=True)
         digest = hashlib.new(algorithm)
