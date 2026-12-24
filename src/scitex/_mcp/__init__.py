@@ -104,7 +104,11 @@ _SKIP_CATEGORIES = frozenset({"umbrella", "template"})
 #     pandas + numpy via its ``_search`` / ``_plot`` submodules. Same
 #     cold-start waste as ``scitex-types`` (sac real-SIF re-verify of
 #     umbrella 2.30.8).
-_LOCAL_UNMOUNTABLE = frozenset({"scitex-orochi", "scitex-types", "scitex-str"})
+#   - ``scitex-plt``: another name of figrecipe (a ``sys.modules`` alias), so
+#     mounting it listed every figure tool twice.
+_LOCAL_UNMOUNTABLE = frozenset(
+    {"scitex-orochi", "scitex-types", "scitex-str", "scitex-plt"}
+)
 
 # Namespace overrides — registry's ``umbrella_subcommand`` may differ from
 # the prefix consumers already know. Apply these renames so existing tool
@@ -356,8 +360,7 @@ def register_all_tools(
          peer is SKIPPED with a warning so it can't darken the aggregator, and
          imports are never run concurrently (which would risk an import-lock
          deadlock across the full peer set).
-      2. Peer surfaces needing brand/name adjustment (figrecipe plt_stx,
-         socialia social_*, linter).
+      2. Peer surfaces needing brand/name adjustment (socialia social_*, linter).
       3. Umbrella-only inline tools (no peer owns them).
 
     Each peer is gated by ``SCITEX_MCP_USE_<NAMESPACE>=0`` and by its

@@ -139,7 +139,7 @@ A typical AI-driven research workflow chains tools across categories:
 
    .. code-block:: text
 
-      plt_bar(data={"Control": [1,2,3], "Treatment": [4,5,6]},
+      figrecipe_plt_bar(data={"Control": [1,2,3], "Treatment": [4,5,6]},
               ylabel="Response", title="Figure 1")
 
 4. **Writer** -- Compile the manuscript

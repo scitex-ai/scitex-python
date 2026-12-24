@@ -10,7 +10,7 @@ behavior:
 
 * the unified server builds and exposes its public API,
 * it mounts >0 peer servers with brand-prefix namespacing,
-* tool-name renames (figrecipe fr_* -> plt_stx_*) and namespace aliases
+* each figure tool has one name (figrecipe_*), and namespace aliases
   (crossref-local -> crossref) are applied,
 * umbrella-only tool families survive,
 * a missing optional peer does not crash the peer-extras registration.
@@ -86,13 +86,24 @@ def test_core_peer_mounted_with_brand_prefix(peer):
     assert peer in prefixes
 
 
-def test_figrecipe_tools_renamed_to_plt_stx():
+def test_figrecipe_tools_have_no_second_name():
     # Arrange
     _mcp = _entrypoint()
     # Act
     local = set(_mcp.get_tools_sync(_mcp.mcp))
     # Assert
-    assert any(n.startswith("plt_stx_") for n in local)
+    assert [n for n in local if n.startswith("plt_stx_")] == []
+
+
+def test_the_other_name_of_figrecipe_is_skipped_without_the_registry_rule():
+    # Arrange
+    from scitex._mcp import _LOCAL_UNMOUNTABLE
+
+    package = "scitex-plt"
+    # Act
+    skipped = package in _LOCAL_UNMOUNTABLE
+    # Assert
+    assert skipped is True
 
 
 @pytest.mark.parametrize(
@@ -223,7 +234,7 @@ def test_mount_skip_false_for_core_library_peer():
     assert skipped is False
 
 
-def test_peer_extras_registration_folds_in_brand_renamed_tools():
+def test_peer_extras_registration_folds_in_the_linter_tools():
     # Arrange
     from fastmcp import FastMCP
 
@@ -234,7 +245,7 @@ def test_peer_extras_registration_folds_in_brand_renamed_tools():
     _peer_extras.register_peer_extras(probe)
     local = set(get_tools_sync(probe))
     # Assert
-    assert any(n.startswith("plt_stx_") for n in local)
+    assert any(n.startswith("linter_") for n in local)
 
 # --------------------------------------------------------------------------- #
 # Import is side-effect free: the server (and its threaded peer resolve) is

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Breaking (MCP):** each figure tool has one name. `plt_stx_*` was a third name of
+  FigRecipe's `fr_*` tools: `plt_stx_line` is `figrecipe_fr_line`, `plt_stx_heatmap` is
+  `figrecipe_fr_heatmap`, and so on for all 14. The second set, `plt_*`, goes with the
+  scitex-dev release that no longer mounts `scitex-plt`, another name of `figrecipe`:
+  `plt_plt_bar` (or `plt_bar`) is `figrecipe_plt_bar`, `plt_fr_line` is
+  `figrecipe_fr_line`. To switch the figure tools off, set `SCITEX_MCP_USE_FIGRECIPE=0`.
 - Require `scitex-config>=0.4.1`. Since 0.4.0, `import scitex` no longer
   copies `./.env` or `~/.env` into `os.environ`; `stx.config.read_dotenv()`
   returns the values without exporting them, and `stx.config.load_dotenv()`
