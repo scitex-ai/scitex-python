@@ -15,6 +15,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   API docs now describe both.
 
 ### Fixed
+- `scitex mcp list-tools --json` works again. It imported a module that
+  scitex-dev removed (#386).
+- `scitex scholar gui` and `scitex scholar fetch --from-bibtex X --dry-run`
+  imported modules that no scitex-scholar release ships (#440). `gui`,
+  `bibtex`, `paper`, `pdf`, `auth` and `search` are now the commands
+  scitex-scholar itself ships.
+- `scitex completion install` writes a completion file where the shell already
+  looks and never edits `~/.bashrc` or other rc files (#443).
+- `scitex --help` and the bundled skills no longer name `scitex cloud`, which
+  does not exist; the command is `scitex hub`.
+- `scitex api list` names the scitex-sdk version it really needs (0.4.1).
 - `scitex serve`: a package that is only slow to load no longer loses its MCP
   tools for the whole session. One that overruns its time budget
   (`SCITEX_MCP_PEER_TIMEOUT`) is looked at once more after all others, for at

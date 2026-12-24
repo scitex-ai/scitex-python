@@ -70,7 +70,7 @@ scitex hub --help
 
 # Scholar
 scitex scholar search "deep learning EEG"
-scitex scholar bibtex papers.bib --project myresearch
+scitex scholar bibtex import --bibtex papers.bib --project myresearch
 
 # Audio
 scitex audio speak "Analysis complete"

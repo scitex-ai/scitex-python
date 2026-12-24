@@ -149,7 +149,7 @@ _ROOT_HELP = f"""scitex (v{__version__}) — Integrated Scientific Research Plat
 Examples:
   scitex config list                    # Show configured paths
   scitex hub auth login                 # Sign in to SciTeX Cloud (needs scitex[cloud])
-  scitex scholar bibtex papers.bib      # Manage papers
+  scitex scholar bibtex import --bibtex papers.bib  # Fetch a reference list
   scitex audio speak "Hello"            # Text-to-speech
   scitex mcp list-tools                 # List MCP tools
   scitex mcp start                      # Start MCP server

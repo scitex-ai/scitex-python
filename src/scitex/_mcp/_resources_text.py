@@ -81,7 +81,7 @@ result = stx.stats.test_anova(*groups, return_as="latex")
 ## 5. stx.scholar - Literature Management
 
 ```bash
-scitex scholar bibtex papers.bib --project myresearch --num-workers 8
+scitex scholar bibtex import --bibtex papers.bib --project myresearch --num-workers 8
 ```
 
 ## Quick Tips
@@ -189,7 +189,7 @@ MODULE_SCHOLAR = """\
 ======================================
 
 ```bash
-scitex scholar bibtex papers.bib --project myresearch --num-workers 8
+scitex scholar bibtex import --bibtex papers.bib --project myresearch --num-workers 8
 ```
 
 Enriches BibTeX with abstracts, DOIs, journals, impact factors; downloads PDFs.
