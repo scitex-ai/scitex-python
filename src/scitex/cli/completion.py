@@ -210,7 +210,8 @@ def _register_deprecated_script_leaf(shell_name: str) -> None:
         f"Removed in v3.0."
     )
     _leaf._deprecated_alias = {
-        "target": f"print-shell-completion --shell {shell_name}",
+        # The audit resolves a command name, not one with a fixed option.
+        "target": "print-shell-completion",
         "remove_in": "3.0",
         "phase": "warn",
     }
