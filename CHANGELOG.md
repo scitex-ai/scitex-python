@@ -34,6 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   by their full tensor contents (large tensors were abbreviated, so different
   models could share a hash): hashes of `.pt` dictionaries change.
   `--algorithm` now also applies to arrays and checkpoints.
+- The package declares Python 3.11 as its minimum. It could not be installed on
+  3.10, because scitex-io needs 3.11.
+- `scitex[events]` and `scitex[resource]` install scitex-events and
+  scitex-resource, which `scitex event` and `scitex resource` run.
 - `scitex repro get-id --length N` cut off the random part, so several IDs were
   identical. N is now the number of random characters.
 - `scitex docs` (list, page, search, build) and the MCP tools `docs_list`,
