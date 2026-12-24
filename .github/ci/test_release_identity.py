@@ -2170,6 +2170,10 @@ def owned_driver_fixture(mode):
                 'trap "" TERM; printf ready > "$FIXTURE_PARENT/ready"; '
                 "while :; do sleep 1; done"
             ),
+            "leftover": (
+                '( trap "" TERM; while :; do sleep 1; done ) & '
+                'printf done > "$TMPDIR/result"; return 0'
+            ),
             "symlink": (
                 'mv "$TMPDIR" "$TMPDIR.saved"; '
                 'ln -s "$FIXTURE_PARENT/unrelated" "$TMPDIR"'
@@ -2251,6 +2255,21 @@ class OwnedDriverCleanupTests(unittest.TestCase):
         # Arrange
         # Act
         result = owned_driver_fixture("success")
+        # Assert
+        assert result == {
+            "exit": 0,
+            "root_absent": True,
+            "child_reaped": True,
+            "unrelated": "keep",
+            "cleanup_refused": False,
+            "replacement_retained": None,
+            "stdout": b"",
+        }
+
+    def test_process_left_after_a_green_body_is_stopped_and_scratch_removed(self):
+        # Arrange: the leftover ignores TERM, so only KILL ends it (#439)
+        # Act
+        result = owned_driver_fixture("leftover")
         # Assert
         assert result == {
             "exit": 0,

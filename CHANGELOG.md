@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `scitex --help` and the bundled skills no longer name `scitex cloud`, which
   does not exist; the command is `scitex hub`.
 - `scitex api list` names the scitex-sdk version it really needs (0.4.1).
+- CI: a process left over after a green test suite is named and stopped. Before,
+  the run failed after 2 s and its scratch of about 12 GB stayed on the host
+  (#439).
 - `scitex serve`: a package that is only slow to load no longer loses its MCP
   tools for the whole session. One that overruns its time budget
   (`SCITEX_MCP_PEER_TIMEOUT`) is looked at once more after all others, for at
