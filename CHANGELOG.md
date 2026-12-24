@@ -30,6 +30,8 @@ scitex-dev releases: 2.30.15 imports modules that scitex-dev 0.73 removed.
   Update allow-lists and prompts that name the old tools.
 
 ### Fixed
+- `scitex docs` works in a plain `pip install scitex`. Without the optional
+  scitex-hub it stopped with an install hint for `scitex.module`.
 - `scitex serve` honours the `mcp_enabled` switch of each package in the
   scitex-dev configuration (#388). A package that is switched off is not
   imported.

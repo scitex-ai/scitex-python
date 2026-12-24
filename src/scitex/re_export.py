@@ -224,6 +224,16 @@ class _CallableModuleWrapper:
             # Return self so @scitex.session.session works
             return self
 
+        # Python itself asks for private names (inspect.signature: __wrapped__,
+        # _partialmethod) and expects AttributeError when there is none; the
+        # install hint is for the public names a user types.
+        if name.startswith("_"):
+            try:
+                module = self._load_module()
+            except ImportError as exc:
+                raise AttributeError(name) from exc
+            return getattr(module, name)
+
         # Otherwise, delegate to the actual module
         module = self._load_module()
         return getattr(module, name)
