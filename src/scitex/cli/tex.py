@@ -315,7 +315,7 @@ def check(tex_file):
 
         # Run LaTeX in draft mode to check
         result = subprocess.run(
-            ["pdflatex", "-draftmode", "-interaction=nonstopmode", str(path)],
+            ["pdflatex", "-draftmode", "-interaction=nonstopmode", path.name],
             capture_output=True,
             text=True,
             cwd=path.parent,
