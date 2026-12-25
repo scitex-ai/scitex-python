@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   an error where `coverage` was not installed. Child processes are now measured by
   coverage's own setting in `pyproject.toml`.
 
+### Changed
+- scitex-stats 1.4.2 or newer. Versions 0.2.0 to 1.3.0 gave wrong p-values in some
+  post-hoc and ANOVA functions; its changelog for 1.4.0 names each one.
+- The other member packages are raised to their newest releases.
+
 ## [2.31.0] - 2026-12-25
 
 `scitex docs`, `scitex skills` and their MCP tools work again with current
