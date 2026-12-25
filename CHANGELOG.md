@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.31.3] - 2026-12-26
+## [2.31.4] - 2026-12-26
 
 ### Fixed
 - The release build could not install the documentation requirements: `docs/sphinx/requirements.txt` still held
@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   replaces mcp when the documentation is built.
 
 ### Changed
+- figrecipe 0.58.0, scitex-scholar 1.36.0, scitex-writer 2.63.0, scitex-security 0.14.0 and
+  scitex-agent-container 0.48.0 or newer.
+  The changelog of each package has the details.
 - scitex-stats 1.7.1 or newer.
   - Versions 0.2.0 to 1.7.0 gave wrong skewness and kurtosis with `axis=None` on data with more than
     one dimension (`skewness`, `kurtosis`, `nanskewness`, `nankurtosis`, `describe`).
@@ -44,13 +47,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - scitex-notification, scitex-repro, scitex-resource and scitex-session are raised to their newest releases.
   The changelog of each package has the details.
 
+## [2.31.3] - 2026-12-26
+
+Tagged, but not published on PyPI; its changes are part of 2.31.4.
+
 ## [2.31.2] - 2026-12-25
 
-Tagged, but not published on PyPI; its changes are part of 2.31.3.
+Tagged, but not published on PyPI; its changes are part of 2.31.4.
 
 ## [2.31.1] - 2026-12-25
 
-Tagged, but not published on PyPI; its changes are part of 2.31.3.
+Tagged, but not published on PyPI; its changes are part of 2.31.4.
 
 ### Added
 - `scitex web get-urls` and `scitex web get-image-urls` take `--json`.
