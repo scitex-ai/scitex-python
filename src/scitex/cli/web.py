@@ -55,6 +55,41 @@ def web(ctx, as_json):
             click.echo(ctx.get_help())
 
 
+def _report_urls(url, urls, kind, output, as_json):
+    """Print the URLs found on a page, save them with ``output``, or emit one JSON object."""
+    from scitex_dev import Result
+
+    if output and urls:
+        output_path = Path(output)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text("\n".join(urls))
+    if as_json:
+        data = {"url": url, "count": len(urls), "urls": list(urls)}
+        if output and urls:
+            data["saved_to"] = str(output)
+        click.echo(Result(success=True, data=data).to_json())
+        return
+    if not urls:
+        click.secho(f"No {kind} found", fg="yellow")
+        return
+    click.secho(f"Found {len(urls)} {kind}", fg="green")
+    if output:
+        click.echo(f"{kind[0].upper()}{kind[1:]} saved to: {output}")
+    else:
+        click.echo()
+        for item in urls:
+            click.echo(item)
+
+
+def _report_error(error, as_json):
+    if as_json:
+        from scitex_dev import Result
+
+        click.echo(Result(success=False, error=str(error)).to_json())
+    else:
+        click.secho(f"ERROR: {error}", fg="red", err=True)
+
+
 @web.command()
 @click.argument("url")
 @click.option(
@@ -76,36 +111,24 @@ def web(ctx, as_json):
     type=click.Path(),
     help="Save URLs to file instead of printing to stdout",
 )
-def get_urls_cmd(url, pattern, same_domain, relative, output):
-    """Extract all URLs from a webpage."""
-    try:
-        click.echo(f"Extracting URLs from: {url}")
+@click.option("--json", "as_json", is_flag=True, help="Output as structured JSON.")
+def get_urls_cmd(url, pattern, same_domain, relative, output, as_json):
+    """Extract all URLs from a webpage.
 
+    \b
+    Examples:
+      $ scitex web get-urls https://example.com
+      $ scitex web get-urls https://example.com --pattern "\\.pdf$" --json
+    """
+    try:
+        if not as_json:
+            click.echo(f"Extracting URLs from: {url}")
         urls = get_urls(
             url, pattern=pattern, absolute=not relative, same_domain=same_domain
         )
-
-        if not urls:
-            click.secho("No URLs found", fg="yellow")
-            sys.exit(0)
-
-        click.secho(f"Found {len(urls)} URLs", fg="green")
-
-        if output:
-            output_path = Path(output)
-            output_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(output_path, "w") as f:
-                f.write("\n".join(urls))
-            click.echo(f"URLs saved to: {output_path}")
-        else:
-            click.echo()
-            for url_item in urls:
-                click.echo(url_item)
-
-        sys.exit(0)
-
+        _report_urls(url, urls, "URLs", output, as_json)
     except Exception as e:
-        click.secho(f"ERROR: {e}", fg="red", err=True)
+        _report_error(e, as_json)
         sys.exit(1)
 
 
@@ -123,34 +146,22 @@ def get_urls_cmd(url, pattern, same_domain, relative, output):
     type=click.Path(),
     help="Save image URLs to file instead of printing to stdout",
 )
-def get_image_urls_cmd(url, pattern, same_domain, output):
-    """Extract image URLs from a webpage without downloading them."""
+@click.option("--json", "as_json", is_flag=True, help="Output as structured JSON.")
+def get_image_urls_cmd(url, pattern, same_domain, output, as_json):
+    """Extract image URLs from a webpage without downloading them.
+
+    \b
+    Examples:
+      $ scitex web get-image-urls https://example.com
+      $ scitex web get-image-urls https://example.com --same-domain --json
+    """
     try:
-        click.echo(f"Extracting image URLs from: {url}")
-
+        if not as_json:
+            click.echo(f"Extracting image URLs from: {url}")
         img_urls = get_image_urls(url, pattern=pattern, same_domain=same_domain)
-
-        if not img_urls:
-            click.secho("No image URLs found", fg="yellow")
-            sys.exit(0)
-
-        click.secho(f"Found {len(img_urls)} image URLs", fg="green")
-
-        if output:
-            output_path = Path(output)
-            output_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(output_path, "w") as f:
-                f.write("\n".join(img_urls))
-            click.echo(f"Image URLs saved to: {output_path}")
-        else:
-            click.echo()
-            for img_url in img_urls:
-                click.echo(img_url)
-
-        sys.exit(0)
-
+        _report_urls(url, img_urls, "image URLs", output, as_json)
     except Exception as e:
-        click.secho(f"ERROR: {e}", fg="red", err=True)
+        _report_error(e, as_json)
         sys.exit(1)
 
 
@@ -199,6 +210,11 @@ def download_images_cmd(
       - Images are saved in a timestamped subdirectory: images-YYYYMMDD_HHMMSS/
       - Only images >= 100x100 pixels are downloaded by default
       - SVG files are automatically skipped (vector graphics)
+
+    \b
+    Examples:
+      $ scitex web download-images https://example.com --output ./downloads
+      $ scitex web download-images https://example.com --min-size 200x200 --dry-run
     """
     if dry_run:
         output_dir = output or _get_default_download_dir()

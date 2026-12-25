@@ -2,11 +2,12 @@
 
 Exercises the full core-umbrella pipeline in one script:
 
-    1. stx.session.start(...)               — write run dir + CONFIGS
+    1. stx.session.start(...)               — make the run dir
     2. stx.io.save(...)                     — figure + CSV export
     3. stx.stats.run_test(...)              — real statistical run
     4. stx.io.save(stats_result, ...)       — persist result
-    5. Assert every artifact exists on disk.
+    5. stx.session.close(...)               — write CONFIGS, end the run
+    6. Assert every artifact exists on disk.
 
 Notification + audio hooks are deliberately OUT of scope here — they
 depend on credentials (SMTP, Twilio, ElevenLabs) and live in
@@ -50,7 +51,7 @@ def test_canonical_session_io_stats_journey(tmp_path, monkeypatch):
 
     import scitex as stx
 
-    # --- 1. session.start: create run dir + CONFIGS --------------------
+    # --- 1. session.start: create run dir ------------------------------
     sdir = tmp_path / "run"
     try:
         CONFIG, _, _, _, _, _ = stx.session.start(
@@ -71,9 +72,6 @@ def test_canonical_session_io_stats_journey(tmp_path, monkeypatch):
 
     run_dir = str(CONFIG.SDIR_RUN)
     assert os.path.isdir(run_dir), f"session.start did not create SDIR_RUN={run_dir}"
-    # CONFIG is persisted
-    configs_dir = os.path.join(run_dir, "CONFIGS")
-    assert os.path.isdir(configs_dir), f"CONFIGS dir missing under {run_dir}"
 
     # --- 2. figure save (PNG + auto CSV export via figrecipe) ---------
     rng = np.random.default_rng(42)
@@ -81,10 +79,10 @@ def test_canonical_session_io_stats_journey(tmp_path, monkeypatch):
     g2 = rng.normal(0.5, 1, 30)
 
     fig, ax = plt.subplots()
-    ax.boxplot([g1, g2], labels=["g1", "g2"], _array=[g1, g2])
-    stx.io.save(fig, "./boxplot.png", symlink_from_cwd=False)
-
+    ax.boxplot([g1, g2])
+    ax.set_xticklabels(["g1", "g2"])
     png_path = os.path.join(run_dir, "boxplot.png")
+    stx.io.save(fig, png_path, symlink_from_cwd=False)
     assert os.path.isfile(png_path), f"io.save did not write PNG at {png_path}"
 
     # --- 3. stats.run_test: real t-test --------------------------------
@@ -93,9 +91,14 @@ def test_canonical_session_io_stats_journey(tmp_path, monkeypatch):
     assert "effect_size" in result
 
     # --- 4. persist stats result as YAML ------------------------------
-    stx.io.save(result, "./stats.yaml", symlink_from_cwd=False)
     yaml_path = os.path.join(run_dir, "stats.yaml")
+    stx.io.save(result, yaml_path, symlink_from_cwd=False)
     assert os.path.isfile(yaml_path)
+
+    # --- 5. session.close: the configuration is written when a run ends -
+    stx.session.close(CONFIG, verbose=False, exit_status=0)
+    saved = sorted(path.name for path in tmp_path.rglob("CONFIGS/CONFIG.*"))
+    assert saved == ["CONFIG.pkl", "CONFIG.yaml"]
 
 
 # EOF

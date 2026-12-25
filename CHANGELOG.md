@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.31.1] - 2026-12-25
+
+### Added
+- `scitex web get-urls` and `scitex web get-image-urls` take `--json`.
+
+### Fixed
+- Running the tests no longer writes a `.pth` file into the site-packages of the
+  environment. That file stayed there afterwards, and every start of Python printed
+  an error where `coverage` was not installed. Child processes are now measured by
+  coverage's own setting in `pyproject.toml`.
+
+### Changed
+- scitex-stats 1.5.1 or newer. Versions 0.2.0 to 1.3.0 gave wrong p-values in some
+  post-hoc and ANOVA functions; its changelog for 1.4.0 names each one.
+  Versions 0.2.0 to 1.5.0 gave wrong results for NumPy arrays of small integer types
+  (`uint8`, `int8`), for example in `test_ttest_rel`; its changelog for 1.5.1 has the list.
+- **MCP:** the second set of figure tools (`plt_*`) is gone, as announced for 2.31.0: each tool
+  has one name, `figrecipe_*`. This comes with scitex-dev 0.75.0.
+- The other member packages are raised to their newest releases.
+
 ## [2.31.0] - 2026-12-25
 
 `scitex docs`, `scitex skills` and their MCP tools work again with current

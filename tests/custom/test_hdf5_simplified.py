@@ -115,8 +115,9 @@ def test_override_behavior():
         # Save initial data
         _save_hdf5(data1, temp_path, key="test")
 
-        # Try to save without override (should not change)
-        _save_hdf5(data2, temp_path, key="test", override=False)
+        # Without override an existing key is refused aloud (scitex-io >= 0.12) and kept
+        with pytest.raises(ValueError, match="nothing was saved"):
+            _save_hdf5(data2, temp_path, key="test", override=False)
         loaded = _load_hdf5(temp_path)
         assert loaded["test"]["value"] == 1
 
