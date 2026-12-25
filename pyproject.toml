@@ -99,7 +99,7 @@ dependencies = [
     "scitex-etc>=0.2.2",  # media shipped here; scitex.media re-exports scitex_etc.media
     "scitex-genai>=0.4.7",
     "scitex-gists>=0.1.8",
-    "scitex-security>=0.13.1",
+    "scitex-security>=0.13.2",
     "scitex-logging>=0.3.0",
     "scitex-dict>=0.1.9",
     "scitex-browser>=0.1.17",
@@ -185,7 +185,7 @@ audio = [
 
 # Audit Module - Code and security auditing
 # Use: pip install scitex[audit]
-audit = ["scitex-security>=0.13.1"]
+audit = ["scitex-security>=0.13.2"]
 
 # Benchmark Module - Performance monitoring
 # Use: pip install scitex[benchmark]
@@ -669,7 +669,7 @@ schema = []
 
 # Canonical security scanner and GitHub alerts (ADR-0002).
 # Use: pip install scitex[security]
-security = ["scitex-security>=0.13.1"]
+security = ["scitex-security>=0.13.2"]
 
 # Session Module - Session management
 # Use: pip install scitex[session]
@@ -948,7 +948,7 @@ dev = [
     "scipy",
     "scitex-agent-container>=0.47.2",
     "scitex-audio>=0.4.3",
-    "scitex-security>=0.13.1",
+    "scitex-security>=0.13.2",
     "scitex-browser>=0.1.17",
     "scitex-clew>=0.75.1",
     # NOTE: scitex-hub (optional peer powering cloud/module/project; formerly
