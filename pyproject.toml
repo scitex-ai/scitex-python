@@ -11,7 +11,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scitex"
-version = "2.31.3"
+version = "2.31.4"
 description = "A comprehensive Python library for scientific computing and data analysis"
 readme = "README.md"
 requires-python = ">=3.11"  # scitex-io >= 0.7.0 needs it
@@ -90,7 +90,7 @@ dependencies = [
     "scitex-notebook>=0.1.4",
     # Delegated modules from #51 standalonization
     "scitex-db>=0.7.0",
-    "scitex-scholar>=1.35.0",
+    "scitex-scholar>=1.36.0",
     "scitex-parallel>=0.1.9",
     "scitex-types>=0.1.7",
     "scitex-path>=0.1.9",
@@ -99,7 +99,7 @@ dependencies = [
     "scitex-etc>=0.2.2",  # media shipped here; scitex.media re-exports scitex_etc.media
     "scitex-genai>=0.4.7",
     "scitex-gists>=0.1.8",
-    "scitex-security>=0.13.2",
+    "scitex-security>=0.14.0",
     "scitex-logging>=0.3.0",
     "scitex-dict>=0.1.9",
     "scitex-browser>=0.1.17",
@@ -112,7 +112,7 @@ dependencies = [
     "scitex-os>=0.1.10",
     "scitex-pd>=0.1.8",  # pandas utilities — pinned-in-core so scitex.pd works out of the box
     "scitex-tex>=0.1.8",
-    "figrecipe>=0.57.2",
+    "figrecipe>=0.58.0",
 ]
 
 [project.urls]
@@ -185,7 +185,7 @@ audio = [
 
 # Audit Module - Code and security auditing
 # Use: pip install scitex[audit]
-audit = ["scitex-security>=0.13.2"]
+audit = ["scitex-security>=0.14.0"]
 
 # Benchmark Module - Performance monitoring
 # Use: pip install scitex[benchmark]
@@ -561,7 +561,7 @@ plt = [
     "pyyaml",
     "joblib",
     "ruamel.yaml",
-    "figrecipe>=0.57.2",
+    "figrecipe>=0.58.0",
 ]
 
 # Project Module - Project management (OPTIONAL peer: scitex-hub.project)
@@ -660,7 +660,7 @@ scholar = [
     "connectedpapers-py",
     # # Heavy dependencies handled by _AVAILABLE flags
     # "torch",
-    "scitex-scholar>=1.35.0"
+    "scitex-scholar>=1.36.0"
 ]
 
 # Schema Module - Data schema validation
@@ -669,7 +669,7 @@ schema = []
 
 # Canonical security scanner and GitHub alerts (ADR-0002).
 # Use: pip install scitex[security]
-security = ["scitex-security>=0.13.2"]
+security = ["scitex-security>=0.14.0"]
 
 # Session Module - Session management
 # Use: pip install scitex[session]
@@ -799,7 +799,7 @@ clew = ["scitex-clew>=0.76.0", "scitex-dev[local-store]>=0.75.0"]
 # Writer Module - Academic paper writing
 # Use: pip install scitex[writer]
 writer = [
-    "scitex-writer>=2.61.0",  # Core writer package (single source of truth)
+    "scitex-writer>=2.63.0",  # Core writer package (single source of truth)
     "yq",
     "xlsx2csv",
     "csv2latex",
@@ -866,7 +866,7 @@ dev = [
     "crossref-local>=0.8.3",
     "csv2latex",
     "feedparser",
-    "figrecipe>=0.57.2",
+    "figrecipe>=0.58.0",
     "flask>=2.0.0",
     "geom_median",
     "GitPython",
@@ -946,9 +946,9 @@ dev = [
     "scholarly",
     "scikit-learn",
     "scipy",
-    "scitex-agent-container>=0.47.2",
+    "scitex-agent-container>=0.48.0",
     "scitex-audio>=0.4.3",
-    "scitex-security>=0.13.2",
+    "scitex-security>=0.14.0",
     "scitex-browser>=0.1.17",
     "scitex-clew>=0.76.0",
     # NOTE: scitex-hub (optional peer powering cloud/module/project; formerly
@@ -961,11 +961,11 @@ dev = [
     "scitex-io>=0.16.0",
     "scitex-logging>=0.3.0",
     "scitex-notification>=0.12.0",
-    "scitex-scholar>=1.35.0",
+    "scitex-scholar>=1.36.0",
     "scitex-ssh>=1.2.1",
     "scitex-stats>=1.7.1",
     "scitex-sdk>=0.5.42",
-    "scitex-writer>=2.61.0",
+    "scitex-writer>=2.63.0",
     "seaborn",
     "selenium",
     "setuptools",
@@ -1097,7 +1097,7 @@ all = [
 # ============================================
 linter = ["scitex-dev>=0.75.0"]
 orochi = ["scitex-orochi>=0.17.0"]
-agent-container = ["scitex-agent-container>=0.47.2"]
+agent-container = ["scitex-agent-container>=0.48.0"]
 
 [tool.hatch.version]
 path = "src/scitex/__version__.py"
