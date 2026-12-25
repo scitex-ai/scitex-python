@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.31.2] - 2026-12-25
+## [2.31.3] - 2026-12-26
+
+### Fixed
+- The release build could not install the documentation requirements: `docs/sphinx/requirements.txt` still held
+  mcp below 1.20, while scitex-stats 1.7.1 needs 1.24 or newer. The pin is no longer needed, because `conf.py`
+  replaces mcp when the documentation is built.
 
 ### Changed
 - scitex-stats 1.7.1 or newer.
@@ -39,9 +44,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - scitex-notification, scitex-repro, scitex-resource and scitex-session are raised to their newest releases.
   The changelog of each package has the details.
 
+## [2.31.2] - 2026-12-25
+
+Tagged, but not published on PyPI; its changes are part of 2.31.3.
+
 ## [2.31.1] - 2026-12-25
 
-Tagged, but not published on PyPI; its changes are part of 2.31.2.
+Tagged, but not published on PyPI; its changes are part of 2.31.3.
 
 ### Added
 - `scitex web get-urls` and `scitex web get-image-urls` take `--json`.
