@@ -10,21 +10,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.31.2] - 2026-12-25
 
 ### Changed
-- scitex-stats 1.7.0 or newer. It works with mcp 1.x and 2.x; 1.6.0 needed mcp 2, which scitex-audio
-  does not allow, so the two could not be installed together. Up to 1.5.3 the texts, figures and exported reports of results
-  corrected for several tests showed the uncorrected p-value without saying so, and bundles written
-  with `save_stats` could hold p = 1.0 and statistic 0. An unknown style name is now an error.
+- scitex-stats 1.7.1 or newer.
+  - Versions 0.2.0 to 1.7.0 gave wrong skewness and kurtosis with `axis=None` on data with more than
+    one dimension (`skewness`, `kurtosis`, `nanskewness`, `nankurtosis`, `describe`).
+  - Up to 1.5.3 the texts, figures and exported reports of results corrected for several tests showed
+    the uncorrected p-value without saying so, and bundles written with `save_stats` could hold p = 1.0
+    and statistic 0.
+  - An unknown style name is now an error.
+  - It works with mcp 1.x and 2.x. 1.6.0 needed mcp 2, which scitex-audio does not allow.
 - scitex-ml 0.4.0 or newer. Before, a class missing from a fold moved the names in the confusion
   matrix, and the PR AUC was wrong for integer labels that do not start at 0. Codes such as 1, 2, 3
   together with names in `labels` now need `labels={1: "...", ...}`.
-- scitex-db 0.6.0 or newer. `reorder_columns()`, `sort_columns()` and `drop_columns()` on SQLite no
-  longer lose UNIQUE, CHECK, indexes and triggers; a table changed with an older version may lack them.
-  `delete_sqlite3_duplicates()` no longer deletes rows that are no
-  duplicates; `insert_many()` with unequal keys and `update_many()` without `where` now raise.
+- scitex-db 0.7.0 or newer.
+  - SQLite `save_to_csv()` and `load_from_csv()` keep the values: "007" came back as "7", and "NA" and
+    "None" as NULL.
+  - `reorder_columns()`, `sort_columns()` and `drop_columns()` on SQLite no longer lose UNIQUE, CHECK,
+    indexes and triggers; a table changed with an older version may lack them.
+  - `delete_sqlite3_duplicates()` no longer deletes rows that are no duplicates.
+  - `insert_many()` with unequal keys, `update_many()` without `where`, and PostgreSQL
+    `dataframe_to_sql()` for an existing table now raise.
+- scitex-scholar 1.35.0 or newer. A search by title gives the paper of that title, or nothing. Before,
+  it could return another paper with a similar title. Check references added by title only.
+- scitex-clew 0.76.0 or newer. A correct reference with a subtitle is no longer reported as differing.
 - scitex-io 0.16.0 or newer. `load_configs` refuses an unquoted `yes`, `no`, `on` or `off` as a value:
   with 0.12.0 to 0.15.0 `FLAG: no` was text, which `if CONFIG.X.FLAG:` takes for true. Look again at
   results made with such a config.
-- scitex-notification, scitex-repro and scitex-resource are raised to their newest releases. The changelog of each package has the details.
+- scitex-notification, scitex-repro, scitex-resource and scitex-session are raised to their newest releases.
+  The changelog of each package has the details.
 
 ## [2.31.1] - 2026-12-25
 

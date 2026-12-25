@@ -78,19 +78,19 @@ dependencies = [
     # Config + env loading (scitex.helpers.load_scitex_env delegates here)
     "scitex-config>=0.4.2",
     # Reproducibility Verification
-    "scitex-clew>=0.75.1",
+    "scitex-clew>=0.76.0",
     # App SDK and shared UI (scitex.app, scitex.ui); scitex-app and scitex-ui are retired
     "scitex-sdk>=0.5.42",
     # Delegated core modules (thin re-exports)
     "scitex-dev>=0.75.0",
     "scitex-io>=0.16.0",
-    "scitex-stats>=1.7.0",
+    "scitex-stats>=1.7.1",
     "scitex-audio>=0.4.3",
     "scitex-notification>=0.12.0",
     "scitex-notebook>=0.1.4",
     # Delegated modules from #51 standalonization
-    "scitex-db>=0.6.0",
-    "scitex-scholar>=1.34.2",
+    "scitex-db>=0.7.0",
+    "scitex-scholar>=1.35.0",
     "scitex-parallel>=0.1.9",
     "scitex-types>=0.1.7",
     "scitex-path>=0.1.9",
@@ -282,7 +282,7 @@ cv = [
 db = [
     "sqlalchemy",
     "psycopg2-binary",
-    "scitex-db>=0.6.0",
+    "scitex-db>=0.7.0",
 ]
 
 # Dataset Module - Dataset management
@@ -660,7 +660,7 @@ scholar = [
     "connectedpapers-py",
     # # Heavy dependencies handled by _AVAILABLE flags
     # "torch",
-    "scitex-scholar>=1.34.2"
+    "scitex-scholar>=1.35.0"
 ]
 
 # Schema Module - Data schema validation
@@ -674,7 +674,7 @@ security = ["scitex-security>=0.13.2"]
 # Session Module - Session management
 # Use: pip install scitex[session]
 session = [
-    "scitex-session>=0.11.1",
+    "scitex-session>=0.12.0",
     "matplotlib",
     "PyYAML",
 ]
@@ -694,7 +694,7 @@ social = [
 # Stats Module - Statistical analysis
 # Use: pip install scitex[stats]
 stats = [
-    "scitex-stats>=1.7.0",
+    "scitex-stats>=1.7.1",
     "scipy",
     "statsmodels",
     "matplotlib",
@@ -794,7 +794,7 @@ web = [
 # for the per-user local provenance store, so a fresh machine records and
 # verifies provenance with no store configuration (scitex-dev#1111). On newer
 # Pythons the store uses system binaries (apt/brew/conda) and says so if absent.
-clew = ["scitex-clew>=0.75.1", "scitex-dev[local-store]>=0.75.0"]
+clew = ["scitex-clew>=0.76.0", "scitex-dev[local-store]>=0.75.0"]
 
 # Writer Module - Academic paper writing
 # Use: pip install scitex[writer]
@@ -950,7 +950,7 @@ dev = [
     "scitex-audio>=0.4.3",
     "scitex-security>=0.13.2",
     "scitex-browser>=0.1.17",
-    "scitex-clew>=0.75.1",
+    "scitex-clew>=0.76.0",
     # NOTE: scitex-hub (optional peer powering cloud/module/project; formerly
     # scitex-cloud) reaches dev/CI installs through [all] (scitex[cloud] etc.).
     "scitex-container>=0.6.0",
@@ -961,9 +961,9 @@ dev = [
     "scitex-io>=0.16.0",
     "scitex-logging>=0.3.0",
     "scitex-notification>=0.12.0",
-    "scitex-scholar>=1.34.2",
+    "scitex-scholar>=1.35.0",
     "scitex-ssh>=1.2.1",
-    "scitex-stats>=1.7.0",
+    "scitex-stats>=1.7.1",
     "scitex-sdk>=0.5.42",
     "scitex-writer>=2.61.0",
     "seaborn",
