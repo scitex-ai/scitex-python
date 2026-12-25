@@ -10,16 +10,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.31.2] - 2026-12-25
 
 ### Changed
-- scitex-stats 1.6.0 or newer. Up to 1.5.3 the texts, figures and exported reports of results
+- scitex-stats 1.7.0 or newer. It works with mcp 1.x and 2.x; 1.6.0 needed mcp 2, which scitex-audio
+  does not allow, so the two could not be installed together. Up to 1.5.3 the texts, figures and exported reports of results
   corrected for several tests showed the uncorrected p-value without saying so, and bundles written
   with `save_stats` could hold p = 1.0 and statistic 0. An unknown style name is now an error.
 - scitex-ml 0.4.0 or newer. Before, a class missing from a fold moved the names in the confusion
   matrix, and the PR AUC was wrong for integer labels that do not start at 0. Codes such as 1, 2, 3
   together with names in `labels` now need `labels={1: "...", ...}`.
-- scitex-db 0.5.0 or newer. `delete_sqlite3_duplicates()` no longer deletes rows that are no
+- scitex-db 0.6.0 or newer. `reorder_columns()`, `sort_columns()` and `drop_columns()` on SQLite no
+  longer lose UNIQUE, CHECK, indexes and triggers; a table changed with an older version may lack them.
+  `delete_sqlite3_duplicates()` no longer deletes rows that are no
   duplicates; `insert_many()` with unequal keys and `update_many()` without `where` now raise.
-- scitex-io, scitex-notification, scitex-repro and scitex-resource are raised to their newest
-  releases. The changelog of each package has the details.
+- scitex-io 0.16.0 or newer. `load_configs` refuses an unquoted `yes`, `no`, `on` or `off` as a value:
+  with 0.12.0 to 0.15.0 `FLAG: no` was text, which `if CONFIG.X.FLAG:` takes for true. Look again at
+  results made with such a config.
+- scitex-notification, scitex-repro and scitex-resource are raised to their newest releases. The changelog of each package has the details.
 
 ## [2.31.1] - 2026-12-25
 
