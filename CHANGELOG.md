@@ -27,8 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `reorder_columns()`, `sort_columns()` and `drop_columns()` on SQLite no longer lose UNIQUE, CHECK,
     indexes and triggers; a table changed with an older version may lack them.
   - `delete_sqlite3_duplicates()` no longer deletes rows that are no duplicates.
-  - `insert_many()` with unequal keys, `update_many()` without `where`, and PostgreSQL
-    `dataframe_to_sql()` for an existing table now raise.
+  - `insert_many()` with unequal keys, and `update_many()` without `where` now raise.
+    PostgreSQL `dataframe_to_sql()` raises for an existing table unless `if_exists` is "append" or
+    "replace".
 - scitex-scholar 1.35.0 or newer. A search by title gives the paper of that title, or nothing. Before,
   it could return another paper with a similar title. Check references added by title only.
 - scitex-clew 0.76.0 or newer. A correct reference with a subtitle is no longer reported as differing.
