@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.31.1] - 2026-12-25
 
+### Added
+- `scitex web get-urls` and `scitex web get-image-urls` take `--json`.
+
 ### Fixed
 - Running the tests no longer writes a `.pth` file into the site-packages of the
   environment. That file stayed there afterwards, and every start of Python printed
